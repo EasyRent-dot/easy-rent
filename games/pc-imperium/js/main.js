@@ -6,6 +6,7 @@ import * as Wd from './world.js';
 const $ = id => document.getElementById(id);
 const KEY = 'pcimperium3d_v2';
 const isTouch = matchMedia('(pointer:coarse)').matches;
+const isPC = !isTouch;   // am PC läuft man nur mit W A S D (kein Klicken zum Hinlaufen)
 const fresh = () => ({
   money: 150, total: 0, bag: {}, desks: [{ ...STARTER }], ups: [], quest: 0, stars: 0, rebirths: 0,
   skin: 'gamer', skins: [], sound: true, gq: isTouch ? 1 : 2, flags: {}, pos: [...Wd.SPAWN], last: Date.now()
@@ -199,7 +200,16 @@ function nextGoal() {
 function goNext() {
   const g = nextGoal(); sfx.click();
   if (panel) closePanel();
+  if (isPC) {   // am PC: nur zeigen, wohin es geht – laufen musst du selbst
+    if (g.act && Math.hypot(P.x - actSpot(g.act)[0], P.z - actSpot(g.act)[1]) < 4) { runAct(g.act); return; }
+    pcHint(); return;
+  }
   if (g.act) doAct(g.act); else walkTo(g.walk[0], g.walk[1] + 0.2);
+}
+let hintT = 0;
+function pcHint() {
+  if (performance.now() - hintT < 2500) return; hintT = performance.now();
+  toast('Lauf mit W A S D hin – der gelbe Pfeil zeigt dir den Weg.');
 }
 function drawQuest() {
   const q = QUESTS[S.quest];
@@ -289,6 +299,7 @@ function clear(a, b) {
   return true;
 }
 function walkTo(x, z, act = null) {
+  if (isPC) return;
   const p = findPath(P.x, P.z, x, z);
   if (!p) { if (act) runAct(act); return; }
   P.path = p; P.act = act;
@@ -297,7 +308,9 @@ function walkTo(x, z, act = null) {
 const actSpot = a => a.type === 'shop' ? Wd.COUNTER : a.type === 'desk' ? Wd.deskSpot(a.i) : a.type === 'reb' ? [Wd.REB[0], Wd.REB[1] + 2.6] : [a.x, a.z];
 function doAct(a) {
   const [x, z] = actSpot(a);
-  if (Math.hypot(P.x - x, P.z - z) < 1.2) runAct(a); else walkTo(x, z, a);
+  if (Math.hypot(P.x - x, P.z - z) < (isPC ? 4 : 1.2)) runAct(a);
+  else if (isPC) pcHint();
+  else walkTo(x, z, a);
 }
 function runAct(a) {
   if (a.type === 'shop') openShop();
@@ -314,7 +327,6 @@ addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code === 'Space') { jumpQ = true; e.preventDefault(); }
   if ((e.code === 'KeyE' || e.code === 'Enter') && near && panel === null) { runAct(near); }
-  if (e.code.startsWith('Arrow')) e.preventDefault();
 });
 addEventListener('keyup', e => keys[e.code] = false);
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -328,7 +340,7 @@ cv.addEventListener('pointerdown', e => {
   touches.set(e.pointerId, [e.clientX, e.clientY]);
   try { cv.setPointerCapture(e.pointerId); } catch (er) {}
   if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch0 = [Math.hypot(a[0] - b[0], a[1] - b[1]), zoom]; downAt = null; joyEnd(); }
-  else if (touches.size === 1) { downAt = [e.clientX, e.clientY, performance.now()]; joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; }
+  else if (touches.size === 1) { downAt = [e.clientX, e.clientY, performance.now()]; if (!isPC) { joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; } }
 });
 cv.addEventListener('pointermove', e => {
   if (touches.has(e.pointerId)) touches.set(e.pointerId, [e.clientX, e.clientY]);
@@ -376,7 +388,7 @@ function tap(cx, cy) {
   if (panel !== null) closePanel();
   sfx.click();
   if (r.act) doAct(r.act);
-  else walkTo(Math.max(B.x1 + 0.5, Math.min(B.x2 - 0.5, r.point.x)), Math.max(B.z1 + 0.5, Math.min(B.z2 - 0.5, r.point.z)));
+  else if (!isPC) walkTo(Math.max(B.x1 + 0.5, Math.min(B.x2 - 0.5, r.point.x)), Math.max(B.z1 + 0.5, Math.min(B.z2 - 0.5, r.point.z)));
 }
 $('zin').onclick = () => zoom = clampZoom(zoom - 0.2);
 $('zout').onclick = () => zoom = clampZoom(zoom + 0.2);
@@ -521,9 +533,11 @@ function openSkins() {
 }
 function openHelp() {
   openPanel('help', 'So spielst du', () => `<div class="help">
-    <p><b>Laufen:</b> Finger auf den Bildschirm legen und ziehen – wie ein Joystick. Oder kurz irgendwohin tippen, dann läuft deine Figur allein hin. Am PC: WASD oder Pfeiltasten, Leertaste zum Springen.</p>
+    ${isPC ? `<p><b>Laufen:</b> W A S D. <b>Springen:</b> Leertaste.</p>
+    <p><b>Nicht sicher, was jetzt?</b> Der gelbe Pfeil zeigt dir das nächste Ziel.</p>
+    <p><b>Benutzen:</b> Lauf zu Kai, einem PC oder der goldenen Statue und drück <b>E</b> (oder klick darauf).</p>` : `<p><b>Laufen:</b> Finger auf den Bildschirm legen und ziehen – wie ein Joystick. Oder kurz irgendwohin tippen, dann läuft deine Figur allein hin.</p>
     <p><b>Nicht sicher, was jetzt?</b> Tipp auf die Aufgabe oben. Deine Figur läuft direkt zum nächsten Ziel.</p>
-    <p><b>Benutzen:</b> Tipp auf Kai, einen PC oder die goldene Statue. Deine Figur läuft hin.</p>
+    <p><b>Benutzen:</b> Tipp auf Kai, einen PC oder die goldene Statue. Deine Figur läuft hin.</p>`}
     <p><b>Kaufen:</b> Lauf auf ein grünes Feld, um Schreibtische und Upgrades zu kaufen.</p>
     <p><b>Zoomen:</b> Mausrad, zwei Finger oder die Knöpfe + und −.</p>
     <h3>Grafik</h3><div class="seg">${['Niedrig', 'Mittel', 'Hoch'].map((n, i) => `<button class="${quality.level === i ? 'on' : ''}" data-act="gq" data-k="${i}">${n}</button>`).join('')}</div>
@@ -601,7 +615,7 @@ function findNear() {
   const btn = $('near');
   if (near && panel === null && !P.path) {
     btn.hidden = false;
-    btn.textContent = near.type === 'shop' ? 'Laden öffnen' : near.type === 'desk' ? `PC ${near.i + 1} öffnen` : 'Neustart ansehen';
+    btn.textContent = (near.type === 'shop' ? 'Laden öffnen' : near.type === 'desk' ? `PC ${near.i + 1} öffnen` : 'Neustart ansehen') + (isPC ? ' (E)' : '');
   } else btn.hidden = true;
 }
 
@@ -609,10 +623,10 @@ function findNear() {
 const R = 0.45;
 function physics(dt) {
   let f = 0, s = 0;
-  if (keys.KeyW || keys.ArrowUp) f += 1;
-  if (keys.KeyS || keys.ArrowDown) f -= 1;
-  if (keys.KeyA || keys.ArrowLeft) s -= 1;
-  if (keys.KeyD || keys.ArrowRight) s += 1;
+  if (keys.KeyW) f += 1;
+  if (keys.KeyS) f -= 1;
+  if (keys.KeyA) s -= 1;
+  if (keys.KeyD) s += 1;
   let mx = 0, mz = 0;
   const sp = 7.5;
   if (joy.on && Math.hypot(joy.x, joy.y) > 0.12) {

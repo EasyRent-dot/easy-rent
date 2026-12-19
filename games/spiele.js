@@ -7,7 +7,7 @@ window.SPIELE = [
     titel: 'PC Imperium',
     kurz: 'Bau dein eigenes PC-Imperium in 3D!',
     text: 'Lauf mit deiner Figur durch die Stadt, kauf bei Kai im Laden immer bessere PC-Teile und bau sie in deine Gaming-PCs ein. Jeder PC verdient Geld – damit kaufst du neue Schreibtische, RGB-Licht und am Ende ein goldenes Studio. Mit 8 süßen Skins für deine Figur.',
-    steuerung: 'Handy: Finger auf den Bildschirm legen und ziehen zum Laufen, kurz tippen zum Hinlaufen, Pfeil-Knopf zum Springen. PC: WASD und Leertaste oder klicken. Nicht sicher, was jetzt? Tipp auf „Los“ bei der Aufgabe.',
+    steuerung: 'Handy: Finger auf den Bildschirm legen und ziehen zum Laufen, kurz tippen zum Hinlaufen, Pfeil-Knopf zum Springen. PC: nur W A S D zum Laufen, Leertaste zum Springen, E zum Benutzen. Nicht sicher, was jetzt? Folge dem gelben Pfeil.',
     kategorien: ['Tycoon', '3D'],
     farbe: '#3d7bff',
     quer: true, // auf dem Handy nur quer spielen

@@ -61,21 +61,11 @@ const groundGeo = new THREE.PlaneGeometry(600, 600, 160, 160);
 const ground = add(groundGeo, new THREE.MeshStandardMaterial({ map: grassTex, vertexColors: true, roughness: 0.95, envMapIntensity: 0.3 }), 0, 0, 0, scene, { rx: -Math.PI / 2, cast: false });
 ground.userData.ground = true;
 
-/* Wege aus Pflastersteinen */
-const stoneTex = canvasTex(256, 256, (g, w, h) => {
-  g.fillStyle = '#b9b1a2'; g.fillRect(0, 0, w, h);
-  for (let y = 0; y < 8; y++) for (let x = 0; x < 6; x++) {
-    const ox = (y % 2) * 21, px = x * 43 + ox - 10, py = y * 32;
-    const l = 200 + Math.random() * 30;
-    g.fillStyle = `rgb(${l},${l - 6},${l - 18})`; rr(g, px + 2, py + 2, 39, 28, 7); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.18)'; rr(g, px + 4, py + 3, 33, 8, 4); g.fill();
-  }
-});
-stoneTex.wrapS = stoneTex.wrapT = THREE.RepeatWrapping;
-// Wege: Platten mit runden Ecken und einer weichen Steinkante
-const PATHS = [];
-export const onPath = (x, z) => PATHS.some(p => x > p[0] && x < p[2] && z > p[1] && z < p[3]);
-const curbMat = M('#a39c8e', { r: 0.8 });
+// Wege & Platz: EINE zusammenhängende Pflasterfläche. Alle Formen werden zusammen gezeichnet,
+// weichgezeichnet und wieder scharf gemacht – so gehen die Wege mit runden Übergängen ineinander über.
+const PATHS = [[-8.6, -2.2, -3, 2.2], [8, 2, 33.5, 6.5], [-2, 4, 6, 13], [0.2, -8.8, 3.8, -6]];
+let paved = () => false;   // wird unten aus der Pflaster-Form gefüllt
+export const onPath = (x, z) => paved(x, z);
 function roundRect(w, d, r) {
   const s = new THREE.Shape(), x = -w / 2, y = -d / 2;
   s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + d - r); s.quadraticCurveTo(x + w, y + d, x + w - r, y + d);
@@ -86,21 +76,50 @@ export function slab(w, d, r, h, bevel = 0.04) {
   const g = new THREE.ExtrudeGeometry(roundRect(w, d, r), { depth: h, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 10 });
   g.rotateX(-Math.PI / 2); return g;
 }
-function path(x1, z1, x2, z2) {
-  PATHS.push([x1, z1, x2, z2]);
-  const w = x2 - x1, d = z2 - z1, t = stoneTex.clone(); t.needsUpdate = true; t.repeat.set(1 / 3, 1 / 3);
-  add(slab(w + 0.3, d + 0.3, 0.7, 0.02, 0.03), curbMat, x1 + w / 2, -0.02, z1 + d / 2, scene, { cast: false });
-  add(slab(w, d, 0.55, 0.03, 0.025), new THREE.MeshStandardMaterial({ map: t, roughness: 0.85, envMapIntensity: 0.4 }), x1 + w / 2, 0.0, z1 + d / 2, scene, { cast: false });
+{
+  const X0 = -10, X1 = 35, Z0 = -10.5, Z1 = 14, PX = 44;   // Bereich und Pixel pro Meter
+  const W = Math.round((X1 - X0) * PX), H = Math.round((Z1 - Z0) * PX);
+  const px = x => (x - X0) * PX, pz = z => (z - Z0) * PX;
+  const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+  // 1) Form: Platz-Kreis + alle Wege
+  const shape = mk(), sg = shape.getContext('2d');
+  sg.fillStyle = '#fff';
+  sg.beginPath(); sg.arc(px(2), pz(0), 7.6 * PX, 0, 7); sg.fill();
+  PATHS.forEach(([x1, z1, x2, z2]) => { sg.fillRect(px(x1), pz(z1), (x2 - x1) * PX, (z2 - z1) * PX); });
+  // 2) weichzeichnen und wieder scharf machen = runde Ecken innen und außen
+  const soft = mk(), so = soft.getContext('2d');
+  so.filter = `blur(${Math.round(PX * 0.9)}px)`; so.drawImage(shape, 0, 0); so.filter = 'none';
+  let d = so.getImageData(0, 0, W, H), a = d.data;
+  for (let i = 0; i < a.length; i += 4) { const v = a[i] > 118 ? 255 : 0; a[i] = a[i + 1] = a[i + 2] = v; a[i + 3] = 255; }
+  so.putImageData(d, 0, 0);
+  // 3) noch einmal leicht weich: daraus wird die Steinkante am Rand
+  const edge = mk(), eg = edge.getContext('2d');
+  eg.filter = `blur(${Math.round(PX * 0.16)}px)`; eg.drawImage(soft, 0, 0); eg.filter = 'none';
+  const ed = eg.getImageData(0, 0, W, H).data;
+  paved = (x, z) => { const i = Math.round(px(x)), j = Math.round(pz(z)); return i >= 0 && j >= 0 && i < W && j < H && ed[(j * W + i) * 4] > 6; };
+  // 4) Pflastersteine durchgehend in Weltkoordinaten zeichnen
+  const out = mk(), g = out.getContext('2d');
+  g.fillStyle = '#b3ab9c'; g.fillRect(0, 0, W, H);
+  const bw = 0.5 * PX, bh = 0.37 * PX;
+  let seed2 = 7; const r2 = () => (seed2 = (seed2 * 16807) % 2147483647) / 2147483647;
+  for (let row = 0; row * bh < H; row++) for (let col = -1; col * bw < W; col++) {
+    const x = col * bw + (row % 2) * bw / 2, y = row * bh, l = 202 + r2() * 30;
+    g.fillStyle = `rgb(${l},${l - 6},${l - 18})`; rr(g, x + 1.5, y + 1.5, bw - 3, bh - 3, 5); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.16)'; rr(g, x + 3, y + 2.5, bw - 8, bh * 0.28, 3); g.fill();
+  }
+  // 5) Rand: Steinkante, außerhalb durchsichtig
+  const od = g.getImageData(0, 0, W, H), o = od.data;
+  for (let i = 0; i < o.length; i += 4) {
+    const v = ed[i];
+    if (v < 128) { o[i + 3] = 0; continue; }
+    if (v < 205) { const k = (v - 128) / 77; o[i] = 150 + k * 14; o[i + 1] = 143 + k * 12; o[i + 2] = 128 + k * 10; }
+  }
+  g.putImageData(od, 0, 0);
+  const tex = new THREE.CanvasTexture(out); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const pave = add(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, roughness: 0.85, envMapIntensity: 0.4 }),
+    (X0 + X1) / 2, 0.03, (Z0 + Z1) / 2, scene, { rx: -Math.PI / 2, cast: false });
+  pave.renderOrder = -1;
 }
-path(-8, -2.2, -3, 2.2);     // Platz → Studio
-path(8, 2, 33, 6.5);         // Platz → Laden
-path(-2, 4, 6, 12.5);        // Spawn
-path(0.2, -8.6, 3.8, -6.6);  // Platz → Statue
-
-/* Runder Platz mit Brunnen */
-const plazaTex = stoneTex.clone(); plazaTex.needsUpdate = true; plazaTex.repeat.set(5, 5);
-add(G.cyl(7.5, 7.5, 0.14, 48), new THREE.MeshStandardMaterial({ map: plazaTex, roughness: 0.85, envMapIntensity: 0.4 }), 2, 0.0, 0, scene, { cast: false });
-add(G.cyl(7.7, 7.7, 0.1, 48), M('#8f887a'), 2, -0.01, 0, scene, { cast: false });
 // Brunnen
 add(G.cyl(2.6, 2.8, 0.7, 32), M('#d9d3c7', { r: 0.6 }), 2, 0.35, 0);
 add(G.tor(2.6, 0.18, 48), M('#e6e0d4', { r: 0.6 }), 2, 0.72, 0, scene, { rx: Math.PI / 2 });
@@ -186,7 +205,7 @@ add(RB(74, 1.0, 1.3, 0.48, 4), M('#4caf3e', { r: 0.9 }), -2, 0.5, 14.3);
 for (let x = -38; x <= 34; x += 1.6) add(G.sph(0.6, 20), leafMats[Math.abs(Math.round(x * 1.3)) & 3], x, 0.9 + Math.sin(x * 2.1) * 0.08, 14.3 + Math.sin(x * 1.7) * 0.12, scene, { cast: false }).scale.set(1.25, 0.8, 1.15);
 col(-39, 35, 13.5, 15, 1);
 // Grasbüschel & Blumen (instanziert)
-const blocked = (x, z) =>
+const blocked = (x, z) => paved(x, z) || paved(x + 0.3, z) || paved(x - 0.3, z) || paved(x, z + 0.3) || paved(x, z - 0.3) ||
   (x > -37 && x < -7 && z > -15 && z < 9) || (x > 11 && x < 33 && z > -15 && z < 3) ||
   Math.hypot(x - 2, z) < 8 || (z > 1.5 && z < 7 && x > 7 && x < 34) || (x > -9 && x < -2 && Math.abs(z) < 3) || (x > -3 && x < 7 && z > 3);
 {
