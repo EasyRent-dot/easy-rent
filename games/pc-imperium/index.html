@@ -2,7 +2,11 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2f6fe8">
 <title>PC Imperium</title>
 <meta name="claude:search" content="PC Imperium ist ein 3D-Tycoon-Spiel: Eine niedliche Spielfigur läuft per Tippen oder Klicken durch eine bunte Welt, kauft bei Verkäufer Kai Grafikkarten, Prozessoren und andere PC-Teile und baut sie in leuchtende Gaming-PCs mit RGB-Lüftern und Glasfenster ein. Die PCs verdienen Geld, grüne Kauf-Felder schalten neue Schreibtische und Studio-Upgrades frei, und an einer goldenen Statue gibt es einen Neustart mit Sternen. Ähnlich wie PC-Bau- und Tycoon-Spiele auf Roblox, spielbar mit Maus, Tastatur oder Touch.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -167,23 +171,44 @@ h2,h3{font-family:"Lilita One",sans-serif;font-weight:400;margin:0;line-height:1
   #hintJoy{white-space:normal;width:min(300px,86vw)}
 }
 @media(pointer:coarse) and (min-width:761px){#quest{width:min(320px,calc(100vw - 24px))}}
+/* Handy quer: kompakte Anzeige, Rand für Notch / Kamera-Loch */
 @media(max-height:520px) and (orientation:landscape){
-  #top{top:8px;left:8px;right:8px}
-  #quest{top:auto;bottom:10px;left:10px;width:min(300px,40vw);padding:8px 12px 10px}
-  #qtext{font-size:14px;margin-bottom:5px}
-  #near{bottom:20px}
-  #bag{bottom:auto;top:66px;left:auto;right:10px;transform:none}#bag>span{display:none}
+  :root{--sl:max(10px,env(safe-area-inset-left));--sr:max(10px,env(safe-area-inset-right))}
+  #top{top:8px;left:var(--sl);right:var(--sr);height:48px}
   #rank{display:none}
-  #panel{top:8px;bottom:8px;right:8px;width:min(400px,48vw)}
-  body.open .ibtns{right:calc(min(400px,48vw) + 16px)}
-  body.open #cash{left:8px;transform:none}
-  body.open #quest,body.open #near,body.open #jump{display:none!important}
+  #cash{padding:4px 14px 4px 5px;gap:7px;border-radius:15px}#cash svg{width:34px;height:34px}#money{font-size:23px}#inc{font-size:11.5px}
+  .ibtn{width:42px;height:42px;border-radius:14px}.ibtn svg{width:22px;height:22px}.ibtns{gap:6px}
+  #quest{top:auto;bottom:10px;left:var(--sl);width:min(270px,36vw);padding:7px 11px 9px;border-radius:15px}
+  #quest small{font-size:11.5px}.qgo{font-size:13px;padding:2px 8px}
+  #qtext{font-size:13px;margin:2px 0 5px}
+  #near{bottom:14px;font-size:20px;padding:10px 22px}
+  #bag{bottom:auto;top:62px;left:auto;right:var(--sr);transform:none;padding:6px 8px}#bag>span{display:none}
+  #jump{right:var(--sr);bottom:12px;width:64px;height:64px}#jump svg{width:32px;height:32px}
+  #hintJoy{bottom:84px;font-size:14px}
+  #toasts{top:62px}
+  .toast{padding:7px 12px;font-size:14px}
+  #panel{top:8px;bottom:8px;right:var(--sr);width:min(380px,46vw)}
+  #panel>header{padding:9px 12px}#ptitle{font-size:21px}#pclose{width:38px;height:38px}
+  #pbody{padding:10px 12px 14px}
+  .stats b{font-size:22px}.btn.big{min-height:46px;font-size:19px}
+  .cards{gap:9px}.card b{font-size:13.5px}
+  body.open .ibtns{right:calc(min(380px,46vw) + var(--sr) + 8px)}
+  body.open #cash{left:var(--sl);transform:none}
+  body.open #quest,body.open #near,body.open #jump,body.open #bag{display:none!important}
 }
+/* Hochkant auf dem Handy: bitte drehen */
+#turn{position:fixed;inset:0;z-index:90;display:none;place-items:center;align-content:center;gap:18px;text-align:center;color:#fff;background:radial-gradient(circle at 50% 40%,#4a8dff,#1d4fb8);padding:30px}
+#turn h2{font-size:34px;text-shadow:0 4px 0 #0d2f78}
+#turn p{margin:0;font-size:17px;opacity:.9}
+#turn svg{width:120px;height:120px;animation:turn 2.2s ease-in-out infinite}
+@keyframes turn{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+@media(pointer:coarse) and (orientation:portrait){#turn{display:grid}}
 body.open #jump{display:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div id="turn"><svg viewBox="0 0 100 100" fill="none"><rect x="30" y="12" width="40" height="76" rx="8" fill="#fff"/><rect x="35" y="20" width="30" height="58" rx="3" fill="#2f6fe8"/><circle cx="50" cy="83" r="2.5" fill="#2f6fe8"/></svg><h2>Dreh dein Handy</h2><p>PC Imperium spielt man quer – so siehst du viel mehr.</p></div>
 <div id="loading"><h1>PC Imperium</h1><div class="spin"></div><p>Die Welt wird gebaut …</p></div>
 <canvas id="c"></canvas>
 

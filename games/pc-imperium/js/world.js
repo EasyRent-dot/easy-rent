@@ -48,6 +48,7 @@ function path(x1, z1, x2, z2) {
 path(-8, -2.2, -3, 2.2);     // Platz → Studio
 path(8, 2, 33, 6.5);         // Platz → Laden
 path(-2, 4, 6, 12.5);        // Spawn
+path(0.2, -8.6, 3.8, -6.6);  // Platz → Statue
 
 /* Runder Platz mit Brunnen */
 const plazaTex = stoneTex.clone(); plazaTex.needsUpdate = true; plazaTex.repeat.set(5, 5);
@@ -77,14 +78,23 @@ col(-0.8, 4.8, -2.8, 2.8, 0.75);
 
 /* Bänke & Laternen */
 function bench(x, z, ry) {
-  const g = group(x, 0, z); g.rotation.y = ry;
-  for (let i = 0; i < 3; i++) add(RB(2.4, 0.1, 0.22, 0.04), M('#b9824f'), 0, 0.55, -0.25 + i * 0.25, g);
-  for (let i = 0; i < 2; i++) add(RB(2.4, 0.18, 0.08, 0.04), M('#b9824f'), 0, 0.85 + i * 0.25, -0.42, g, { rx: -0.15 });
-  [-1, 1].forEach(s => { add(RB(0.1, 0.55, 0.7, 0.03), M('#2c3140', { m: 0.6, r: 0.4 }), s * 1, 0.27, -0.1, g); });
+  const g = group(x, 0.07, z); g.rotation.y = ry;
+  const wood = M('#c48a55', { r: 0.55 }), iron = M('#2c3140', { m: 0.6, r: 0.4 });
+  for (let i = 0; i < 3; i++) add(RB(2.2, 0.09, 0.2, 0.04, 3), wood, 0, 0.52, -0.2 + i * 0.22, g);
+  for (let i = 0; i < 2; i++) add(RB(2.2, 0.16, 0.07, 0.035, 3), wood, 0, 0.8 + i * 0.24, -0.36 - i * 0.04, g, { rx: -0.18 });
+  [-1, 1].forEach(s => {
+    add(RB(0.09, 0.5, 0.09, 0.04), iron, s * 0.95, 0.25, 0.18, g);
+    add(RB(0.09, 1.0, 0.09, 0.04), iron, s * 0.95, 0.5, -0.32, g, { rx: -0.1 });
+    add(RB(0.1, 0.08, 0.62, 0.04), iron, s * 0.95, 0.7, -0.06, g);
+  });
   return g;
 }
-bench(-3.6, 3.4, 0.9); bench(7.6, 3.4, -0.9);
-col(-4.6, -2.6, 2.4, 4.4, 1); col(6.6, 8.6, 2.4, 4.4, 1);
+// Vier Bänke rund um den Brunnen, alle mit Blick zum Wasser (nicht auf den Wegen)
+[212, 247, 293, 328].forEach(deg => {
+  const a = deg * Math.PI / 180, R = 5.3, x = 2 + Math.cos(a) * R, z = Math.sin(a) * R;
+  bench(x, z, Math.atan2(-Math.cos(a), -Math.sin(a)));
+  col(x - 0.95, x + 0.95, z - 0.95, z + 0.95, 1);
+});
 const lampMat = glow('#fff1c2', 1.8);
 function lamp(x, z) {
   add(G.cyl(0.1, 0.14, 3.6, 12), M('#2c3140', { m: 0.7, r: 0.35 }), x, 1.8, z);
@@ -125,7 +135,8 @@ for (let i = 0; i < 40; i++) { // Seiten
   h.scale.y = 0.75;
 });
 // Hecke vorne
-for (let x = -38; x <= 34; x += 1.6) add(G.sph(0.9, 12), leafMats[Math.abs(Math.round(x)) & 3], x, 0.45, 14.2 + Math.sin(x) * 0.15, scene).scale.set(1.1, 0.8, 0.9);
+add(RB(74, 1.0, 1.3, 0.48, 4), M('#4caf3e', { r: 0.9 }), -2, 0.5, 14.3);
+for (let x = -38; x <= 34; x += 2.3) add(G.sph(0.55, 16), leafMats[Math.abs(Math.round(x)) & 3], x, 0.95, 14.3 + Math.sin(x * 1.7) * 0.12, scene, { cast: false }).scale.set(1.6, 0.55, 1.05);
 col(-39, 35, 13.5, 15, 1);
 // Grasbüschel & Blumen (instanziert)
 const blocked = (x, z) =>
@@ -211,7 +222,11 @@ wall(-8, 2.6, -8, 8, 2.6);
 wall(-36, 8, -15, 8, 0.6);
 wall(-10.5, 8, -8, 8, 0.6);
 // Blumenkästen auf der vorderen Mauer
-for (let x = -35; x < -15.5; x += 2.2) for (let k = 0; k < 3; k++) add(G.sph(0.22, 10), M(['#ff6b9a', '#ffd23f', '#b78bff'][(k + Math.round(x)) % 3 < 0 ? 0 : (k + Math.round(x)) % 3]), x + k * 0.5, 1.0, 8, scene, { cast: false });
+[-32.5, -27.5, -22.5, -17.8].forEach((x, j) => {
+  add(RB(3.4, 0.34, 0.62, 0.1, 3), M('#8a5a36', { r: 0.7 }), x, 0.93, 8);
+  for (let k = 0; k < 6; k++) add(G.sph(0.27, 14), leafMats[(k + j) & 3], x - 1.35 + k * 0.54, 1.18, 8 + (k % 2 ? 0.08 : -0.08), scene, { cast: false }).scale.set(1, 0.8, 1);
+  for (let k = 0; k < 5; k++) add(G.sph(0.09, 10), M(['#ff6b9a', '#ffd23f', '#ffffff', '#b78bff', '#ff8a3d'][(k + j * 2) % 5], { r: 0.5 }), x - 1.1 + k * 0.55, 1.42, 8 + (k % 2 ? -0.1 : 0.1), scene, { cast: false });
+});
 // Fenster an der Rückwand
 function windowAt(x) {
   add(RB(5.2, 2.2, 0.25, 0.08), M('#2b3346', { m: 0.6, r: 0.35 }), x, 2.7, -13.75);
@@ -321,10 +336,22 @@ swall(12, -14, 32, -14, 4.8);
 swall(12, -14, 12, 2, 3.2);
 swall(32, -14, 32, 2, 4.8);
 // Markise vorne
-for (let i = 0; i < 10; i++) {
-  add(RB(2, 0.12, 1.8, 0.05), M(i % 2 ? '#ffffff' : '#ff4757', { r: 0.7 }), 13 + i * 2, 3.75, 2.6, scene, { rx: 0.35 });
+export const awning = { mats: [], g: null };
+{
+  const stripes = canvasTex(32, 512, (g, w, h) => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#e9e4da' : '#e0414f'; g.fillRect(0, i * h / 16, w, h / 16 + 1); } });
+  const m = new THREE.MeshStandardMaterial({ map: stripes, roughness: 0.95, side: THREE.DoubleSide, transparent: true, envMapIntensity: 0.2 });
+  const geo = new THREE.CylinderGeometry(1.5, 1.5, 20, 32, 1, true, 0, Math.PI / 2);
+  geo.rotateZ(Math.PI / 2);
+  const ag = group(22, 2.6, 1.2);
+  add(geo, m, 0, 0, 0, ag);
+  // gewellter Rand
+  const red = new THREE.MeshStandardMaterial({ color: '#e0414f', roughness: 0.95, side: THREE.DoubleSide, transparent: true, envMapIntensity: 0.2 });
+  const white = new THREE.MeshStandardMaterial({ color: '#e9e4da', roughness: 0.95, side: THREE.DoubleSide, transparent: true, envMapIntensity: 0.2 });
+  const half = new THREE.CircleGeometry(0.32, 16, Math.PI, Math.PI);
+  for (let i = 0; i < 31; i++) add(half, i % 2 ? white : red, -9.68 + i * 0.645, 0.0, 1.5, ag, { cast: false });
+  awning.mats.push(m, red, white); awning.g = ag;
 }
-[12.3, 31.7].forEach(x => { add(RB(0.4, 3.6, 0.4, 0.1), M('#2b3346', { m: 0.5, r: 0.4 }), x, 1.95, 2.9); col(x - 0.25, x + 0.25, 2.6, 3.2, 4); });
+[12.3, 31.7].forEach(x => { add(RB(0.3, 2.5, 0.3, 0.12, 3), M('#2b3346', { m: 0.5, r: 0.4 }), x, 1.4, 2.6); col(x - 0.25, x + 0.25, 2.35, 2.85, 4); });
 // Großes Schild an der Rückwand
 const shopTex = canvasTex(1024, 256, (g, w, h) => {
   g.font = `150px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -387,19 +414,30 @@ export const showcase = [];
 /* ================= Neustart-Statue ================= */
 export const REB = [2, -10.5];
 {
-  add(G.cyl(2.2, 2.5, 0.5, 8), M('#2b3346', { m: 0.5, r: 0.4 }), REB[0], 0.25, REB[1]);
-  add(G.cyl(1.6, 1.9, 0.4, 8), M('#3a4259', { m: 0.5, r: 0.4 }), REB[0], 0.7, REB[1]);
-  const gold = new THREE.MeshStandardMaterial({ color: '#ffcf4a', metalness: 1, roughness: 0.22, envMapIntensity: 1.5, emissive: '#5a3a00', emissiveIntensity: 0.1 });
-  add(G.cyl(0.55, 0.8, 3, 8), gold, REB[0], 2.4, REB[1]);
-  const star = add(new THREE.OctahedronGeometry(0.9, 0), new THREE.MeshStandardMaterial({ color: '#ffd84a', emissive: '#ffb800', emissiveIntensity: 0.9, metalness: 0.6, roughness: 0.25 }), REB[0], 5, REB[1]);
-  const ring = add(G.tor(1.4, 0.05, 48), glow('#ffd84a', 1.3), REB[0], 5, REB[1], scene, { cast: false });
-  animated.push((dt, t) => { star.rotation.y += dt * 1.4; star.position.y = 5 + Math.sin(t * 2) * 0.25; ring.rotation.x = t * 0.8; ring.rotation.y = t * 1.1; });
-  const l = label(['Neustart', 'Imperium-Sterne'], { scale: 3.6, fg: '#ffd84a' }); l.position.set(REB[0], 7, REB[1]); scene.add(l);
+  // Runder Marmorsockel mit Stufen, goldene Säule und ein schwebender goldener Stern
+  const marble = M('#f3efe7', { r: 0.35, env: 0.8 }), marble2 = M('#e4ddd0', { r: 0.4, env: 0.8 });
+  const gold = new THREE.MeshStandardMaterial({ color: '#ffcf4a', metalness: 1, roughness: 0.2, envMapIntensity: 1.6, emissive: '#5a3a00', emissiveIntensity: 0.12 });
+  add(G.cyl(2.5, 2.6, 0.3, 48), marble2, REB[0], 0.15, REB[1]);
+  add(G.cyl(1.9, 2.0, 0.3, 48), marble, REB[0], 0.45, REB[1]);
+  add(G.tor(1.95, 0.05, 64), gold, REB[0], 0.6, REB[1], scene, { rx: Math.PI / 2, cast: false });
+  add(G.cyl(0.6, 0.75, 0.35, 32), marble, REB[0], 0.78, REB[1]);
+  add(G.cyl(0.4, 0.5, 2.4, 32), marble, REB[0], 2.15, REB[1]);
+  add(G.tor(0.45, 0.06, 32), gold, REB[0], 1.2, REB[1], scene, { rx: Math.PI / 2, cast: false });
+  add(G.cyl(0.7, 0.5, 0.3, 32), gold, REB[0], 3.45, REB[1]);
+  const sh = new THREE.Shape();
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, r = i % 2 ? 0.45 : 1.0; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+  const sg = new THREE.ExtrudeGeometry(sh, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.1, bevelSegments: 4 }); sg.center();
+  const star = add(sg, new THREE.MeshStandardMaterial({ color: '#ffd84a', emissive: '#ffb000', emissiveIntensity: 0.5, metalness: 0.85, roughness: 0.2, envMapIntensity: 1.6 }), REB[0], 4.7, REB[1]);
+  const ring = add(G.tor(1.45, 0.04, 64), glow('#ffe27a', 1.1), REB[0], 4.7, REB[1], scene, { cast: false });
+  animated.push((dt, t) => { star.rotation.y += dt * 1.2; star.position.y = 4.7 + Math.sin(t * 2) * 0.18; ring.rotation.x = Math.PI / 2 + Math.sin(t * 0.9) * 0.35; ring.rotation.y = t * 0.6; ring.position.y = star.position.y; });
+  const l = label(['Neustart', 'Imperium-Sterne'], { scale: 3.6, fg: '#ffd84a' }); l.position.set(REB[0], 6.6, REB[1]); scene.add(l);
   const g = group(REB[0], 0, REB[1]); add(G.cyl(1.8, 1.8, 6, 8), M('#000', { op: 0 }), 0, 3, 0, g, { cast: false, recv: false }); click(g, { type: 'reb' });
-  col(REB[0] - 1.7, REB[0] + 1.7, REB[1] - 1.7, REB[1] + 1.7, 1.2);
+  col(REB[0] - 1.8, REB[0] + 1.8, REB[1] - 1.8, REB[1] + 1.8, 0.6);
+  col(REB[0] - 0.8, REB[0] + 0.8, REB[1] - 0.8, REB[1] + 0.8, 3.6);
 }
 
 /* ================= Figuren ================= */
+const capGeos = {};
 function faceParts(head, o) {
   const eye = M('#1b1f2e', { r: 0.3, env: 1 });
   const shine = M('#ffffff', { e: '#ffffff', ei: 0.6 });
@@ -417,29 +455,33 @@ export function makeChar(o) {
   const body = group(0, 0, 0, g);
   const pants = M(o.pants, { r: 0.8 }), shirt = M(o.shirt, { r: 0.75 }), skin = M(o.skin, { r: 0.6 }), shoes = M(o.shoes || '#f4f6fb', { r: 0.5 });
   const hipL = group(-0.19, 0.62, 0, body), hipR = group(0.19, 0.62, 0, body);
-  [hipL, hipR].forEach(h => { add(RB(0.3, 0.5, 0.34, 0.12), pants, 0, -0.22, 0, h); add(RB(0.34, 0.17, 0.46, 0.08), shoes, 0, -0.53, 0.04, h); });
-  const torso = add(RB(0.86, 0.72, 0.5, 0.2, 3), shirt, 0, 0.98, 0, body);
+  [hipL, hipR].forEach(h => { add(RB(0.3, 0.5, 0.32, 0.14, 4), pants, 0, -0.22, 0, h); add(RB(0.34, 0.18, 0.46, 0.085, 4), shoes, 0, -0.53, 0.04, h); });
+  const torso = add(RB(0.86, 0.74, 0.52, 0.25, 5), shirt, 0, 0.98, 0, body);
   if (o.logo) add(G.cyl(0.13, 0.13, 0.02, 20), M(o.logo, { e: o.logo, ei: 0.4 }), 0, 1.06, 0.255, body, { rx: Math.PI / 2, cast: false });
   if (o.apron) add(RB(0.7, 0.7, 0.06, 0.05), M(o.apron), 0, 0.85, 0.26, body);
   const shL = group(-0.56, 1.25, 0, body), shR = group(0.56, 1.25, 0, body);
-  [shL, shR].forEach(s => { add(RB(0.27, 0.36, 0.3, 0.12), shirt, 0, -0.12, 0, s); add(G.sph(0.14, 14), skin, 0, -0.42, 0, s); });
+  [shL, shR].forEach(s => { add(RB(0.27, 0.38, 0.29, 0.13, 4), shirt, 0, -0.12, 0, s); add(G.sph(0.14, 16), skin, 0, -0.42, 0, s); });
   const head = group(0, 1.36, 0, body);
-  add(RB(0.98, 0.88, 0.86, 0.3, 4), skin, 0, 0.44, 0, head);
+  add(RB(0.98, 0.9, 0.88, 0.42, 6), skin, 0, 0.44, 0, head);
   const mouth = faceParts(head, o);
   const hair = M(o.hair || '#3a2a1a', { r: 0.7 });
-  if (o.hairStyle === 'long') {
-    add(RB(1.06, 0.36, 0.94, 0.17), hair, 0, 0.84, -0.02, head);
-    add(RB(1.06, 0.95, 0.3, 0.14), hair, 0, 0.45, -0.34, head);
-    [-1, 1].forEach(s => add(RB(0.16, 0.75, 0.6, 0.07), hair, s * 0.5, 0.5, -0.08, head));
-    add(RB(0.95, 0.16, 0.2, 0.08), hair, 0.05, 0.75, 0.38, head);
-  } else if (o.hairStyle !== 'none') {
-    add(RB(1.04, 0.32, 0.92, 0.16), hair, 0, 0.84, -0.02, head);
-    add(RB(1.04, 0.55, 0.26, 0.12), hair, 0, 0.62, -0.34, head);
-    add(RB(0.6, 0.16, 0.2, 0.08), hair, 0.18, 0.76, 0.38, head, { rz: -0.15 });
+  // Haare als weiche, runde Kappe statt Klötzen
+  const capGeo = (r, th) => { const k = 'hc' + r + th; return capGeos[k] || (capGeos[k] = new THREE.SphereGeometry(r, 32, 16, 0, Math.PI * 2, 0, th)); };
+  if (o.hairStyle !== 'none') {
+    const top = add(capGeo(0.56, 1.32), hair, 0, 0.47, -0.04, head, { rx: -0.42 });
+    top.scale.set(1.02, 0.92, 1.0);
+    add(G.sph(0.2, 14), hair, 0.2, 0.83, 0.3, head).scale.set(1.5, 0.6, 0.9);
+    add(G.sph(0.16, 14), hair, -0.16, 0.85, 0.32, head).scale.set(1.4, 0.55, 0.8);
+    if (o.hairStyle === 'long') {
+      const back = add(RB(0.98, 0.95, 0.32, 0.16, 4), hair, 0, 0.36, -0.36, head);
+      [-1, 1].forEach(s => add(RB(0.18, 0.72, 0.5, 0.09, 4), hair, s * 0.49, 0.4, -0.12, head));
+    }
   }
   if (o.cap) {
-    add(RB(1.08, 0.34, 0.96, 0.17), M(o.cap, { r: 0.6 }), 0, 0.9, 0, head);
-    add(RB(0.8, 0.06, 0.45, 0.03), M(o.cap, { r: 0.6 }), 0, 0.77, 0.6, head);
+    add(capGeo(0.57, 1.25), M(o.cap, { r: 0.6 }), 0, 0.5, -0.02, head, { rx: -0.2 });
+    const brim = add(G.cyl(0.36, 0.36, 0.05, 28), M(o.cap, { r: 0.6 }), 0, 0.8, 0.5, head, { rx: 0.12 });
+    brim.scale.set(1.1, 1, 0.75);
+    add(G.sph(0.06, 10), M('#ffffff'), 0, 1.06, -0.02, head);
   }
   if (o.headset) {
     const hs = M('#1b1f2e', { r: 0.35, m: 0.3 });

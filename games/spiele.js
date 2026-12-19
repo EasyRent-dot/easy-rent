@@ -10,6 +10,7 @@ window.SPIELE = [
     steuerung: 'Handy: Finger auf den Bildschirm legen und ziehen zum Laufen, kurz tippen zum Hinlaufen, Pfeil-Knopf zum Springen. PC: WASD und Leertaste oder klicken. Nicht sicher, was jetzt? Tipp auf „Los“ bei der Aufgabe.',
     kategorien: ['Tycoon', '3D'],
     farbe: '#3d7bff',
+    quer: true, // auf dem Handy nur quer spielen
     ordner: 'games/pc-imperium/',
     bild: 'games/pc-imperium/cover.jpg',
     datum: '2026-12-19',

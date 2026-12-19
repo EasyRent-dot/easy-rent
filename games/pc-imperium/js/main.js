@@ -386,8 +386,10 @@ function vollbild() {
   if (fsEl()) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
   const rq = el.requestFullscreen || el.webkitRequestFullscreen;
   const fallback = () => { if (inFrame) parent.postMessage({ zz: 'vollbild', an: true }, '*'); };
-  if (rq) { try { const r = rq.call(el, { navigationUI: 'hide' }); if (r && r.catch) r.catch(fallback); } catch (er) { fallback(); } } else fallback();
+  if (rq) { try { const r = rq.call(el, { navigationUI: 'hide' }); if (r && r.then) r.then(quer, fallback); } catch (er) { fallback(); } } else fallback();
 }
+// Im Vollbild auf dem Handy immer quer
+function quer() { if (isTouch) try { screen.orientation.lock('landscape').catch(() => {}); } catch (er) {} }
 const fsIcon = () => $('bFs').classList.toggle('on', !!fsEl() || pseudoFs);
 addEventListener('message', e => { if (e.data && e.data.zz === 'vollbild-status') { pseudoFs = !!e.data.an; fsIcon(); } });
 document.addEventListener('fullscreenchange', fsIcon); document.addEventListener('webkitfullscreenchange', fsIcon);
@@ -439,7 +441,7 @@ function openShop() {
         <button class="btn ${can ? '' : 'off'}" data-act="buy" data-id="${p.id}">${eur(p.price)}</button></div>`;
     }).join('');
     return `<p class="hint">Kauf Teile und bau sie dann an deinen PCs ein. Je besser die Teile, desto mehr Geld verdienen sie.</p><div class="tabs">${tabs}</div><div class="cards">${cards}</div>`;
-  }, { x: Wd.COUNTER[0], y: 2, z: -6.3, dist: 9, off: [-5.5, 3.6, 7.5] });
+  }, { x: Wd.COUNTER[0], y: 1.5, z: -5.2, off: [-5.2, 5.4, 8.6] });
 }
 let deskI = 0;
 function openDesk(i) {
@@ -456,7 +458,7 @@ function openDesk(i) {
     return `<div class="stats"><div><span>Leistung</span><b>${fmt(power(d))}</b></div><div><span>Verdient</span><b>${eur(incOf(d))}/s</b></div></div>
       ${ups.length ? `<button class="btn big" data-act="all">Alle neuen Teile einbauen</button>` : `<div class="tip">Bessere Teile bekommst du bei Kai im Laden.<button class="btn" data-act="goshop">Zum Laden laufen</button></div>`}
       <div class="slots">${rows}</div><p class="hint">Alte Teile verkaufst du beim Einbauen automatisch für die Hälfte.</p>`;
-  }, { x: x + 1.2, y: 1.6, z: z, dist: 6.5, off: [3.6, 5.6, 5.4] });
+  }, { x: x + 0.9, y: 1.2, z: z, off: [2.4, 4.8, 5.8] });
 }
 function openReb() {
   openPanel('reb', 'Neustart', () => {
@@ -466,7 +468,7 @@ function openReb() {
       <p>Beim Neustart fängst du von vorne an: Geld, Teile, Schreibtische und Upgrades sind weg. Deine Sterne bleiben.</p>
       <p class="gain">${g >= 1 ? `Neustart bringt dir jetzt <b>+${g} ★</b>` : `Nächster Stern bei ${eur(1e6 * (S.stars + 1) ** 2)} Gesamtverdienst. Du hast ${eur(S.total)}.`}</p>
       <button class="btn big gold ${g >= 1 ? '' : 'off'}" data-act="reb">Neustart für +${Math.max(0, g)} ★</button></div>`;
-  }, { x: Wd.REB[0], y: 3, z: Wd.REB[1], dist: 11 });
+  }, { x: Wd.REB[0], y: 2.6, z: Wd.REB[1], off: [0, 6.5, 10.5] });
 }
 function openHelp() {
   openPanel('help', 'So spielst du', () => `<div class="help">
@@ -611,13 +613,30 @@ function physics(dt) {
 
 /* ---------- Kamera ---------- */
 const camPos = new THREE.Vector3(30, 45, 60), camLook = new THREE.Vector3(0, 0, 0), wantPos = new THREE.Vector3(), wantLook = new THREE.Vector3();
+// Ist ein Menü offen, wird das Bild so verschoben, dass das Ziel mitten im freien Bereich steht
+const vo = { x: 0, y: 0 };
+function viewShift(dt) {
+  let tx = 0, ty = 0;
+  if (panel) {
+    const r = $('panel').getBoundingClientRect();
+    if (r.top > innerHeight * 0.25) ty = (innerHeight - r.top) / 2;   // Blatt unten
+    else tx = (innerWidth - r.left) / 2;                               // Leiste rechts
+  }
+  const k = Math.min(1, dt * 6);
+  vo.x += (tx - vo.x) * k; vo.y += (ty - vo.y) * k;
+  if (Math.abs(vo.x) < 0.5 && Math.abs(vo.y) < 0.5) { if (camera.view && camera.view.enabled) camera.clearViewOffset(); }
+  else camera.setViewOffset(innerWidth, innerHeight, vo.x, vo.y, innerWidth, innerHeight);
+}
 function cameraStep(dt) {
-  const wide = innerWidth > 760;
+  viewShift(dt);
   if (focus) {
-    const side = wide ? 2.2 * (focus.dist / 9) : 0, o = focus.off || [0, focus.dist * 0.95, focus.dist * 0.72];
-    const m = wide ? 1 : 1.35;
-    wantLook.set(focus.x + side, focus.y - (wide ? 0 : focus.dist * 0.42), focus.z);
-    wantPos.set(focus.x + side + o[0] * m, focus.y + o[1] * m, focus.z + o[2] * m);
+    const o = focus.off;
+    // schmale Bildschirme (Handy hochkant): etwas weiter weg
+    const free = panel ? $('panel').getBoundingClientRect() : null;
+    const fw = free && free.top < innerHeight * 0.25 ? free.left : innerWidth;
+    const m = Math.max(1, Math.min(1.5, 560 / Math.max(300, fw)));
+    wantLook.set(focus.x, focus.y, focus.z);
+    wantPos.set(focus.x + o[0] * m, focus.y + o[1] * m, focus.z + o[2] * m);
   } else {
     const portrait = innerHeight > innerWidth;
     const d = (portrait ? 1.25 : 1) * zoom;
@@ -658,6 +677,14 @@ function worldStep(dt) {
     const near = Math.hypot(P.x - Wd.DESK_POS[i][0], P.z - Wd.DESK_POS[i][1]) < 9.5;
     d.lbl.visible = d.up || near || panel === 'desk';
   });
+  // Markise wird durchsichtig, wenn man im Laden ist (sonst verdeckt sie die Sicht)
+  const inShop = (P.x > 12 && P.x < 32 && P.z < 3 && P.z > -14) || panel === 'shop';
+  Wd.awning.mats.forEach(m => {
+    m.opacity += ((inShop ? 0 : 1) - m.opacity) * Math.min(1, dt * 6);
+    if (m.opacity > 0.985) m.opacity = 1;
+    const tr = m.opacity < 1; if (m.transparent !== tr) { m.transparent = tr; m.depthWrite = !tr; m.needsUpdate = true; }
+  });
+  Wd.awning.g.visible = Wd.awning.mats[0].opacity > 0.04;
   // Kauf-Felder
   pads.forEach(p => { p.icon.rotation.y += dt * 1.6; p.icon.position.y = 1.7 + Math.sin(T * 3) * 0.15; p.topMat.emissiveIntensity = 0.7 + Math.sin(T * 4) * 0.3; });
   // Zielpfeil

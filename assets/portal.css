@@ -127,6 +127,12 @@ body.immersive .stage{position:fixed;inset:0;height:100dvh;z-index:100}
 .loader .btn{font-size:28px;padding:16px 34px}
 .loader .hint{font-size:14px;opacity:.85;font-weight:800}
 @media(pointer:coarse){.stage{height:calc(100dvh - 60px)}}
+/* Handy quer: das Spiel nimmt immer den ganzen Bildschirm ein */
+@media(pointer:coarse) and (orientation:landscape) and (max-height:600px){
+  body:has(.stage){overflow:hidden}
+  body:has(.stage) .playtop{display:none}
+  .stage{position:fixed;inset:0;height:100dvh;z-index:100}
+}
 .loader{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:16px;color:#fff;background:var(--hc,#0d0a24) center/cover;transition:opacity .5s var(--ease);z-index:1}
 .loader::before{content:"";position:absolute;inset:0;background:inherit;filter:blur(14px) brightness(.55);scale:1.1}
 .loader>*{position:relative}

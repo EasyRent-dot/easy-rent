@@ -2,7 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Spielen – Zockerzone</title>
 <meta name="theme-color" content="#1c1640">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -82,11 +85,13 @@ if (!s) {
     else if (history.state && history.state.voll) history.back();
     melden();
   }
+  // Spiele mit quer: true laufen im Vollbild auf dem Handy immer quer
+  function quer() { if (s.quer && touch) try { screen.orientation.lock('landscape').catch(() => {}); } catch {} }
   function vollbild(an) {
     if (an) {
       const rq = stage.requestFullscreen || stage.webkitRequestFullscreen;
       if (!rq) return pseudo(true);
-      try { const r = rq.call(stage, { navigationUI: 'hide' }); if (r && r.catch) r.catch(() => pseudo(true)); } catch { pseudo(true); }
+      try { const r = rq.call(stage, { navigationUI: 'hide' }); if (r && r.then) r.then(quer, () => pseudo(true)); } catch { pseudo(true); }
     } else {
       if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
       pseudo(false);
