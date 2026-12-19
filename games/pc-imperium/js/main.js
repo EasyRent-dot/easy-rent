@@ -1,5 +1,5 @@
 // PC Imperium – Spiellogik, Steuerung, Menüs
-import { THREE, scene, camera, render, resize, setQuality, quality, label, scaleLabels, redrawLabels, coins, sparkle, confetti, dust, floatText, updateFx, M, G, glow, add, group } from './gfx.js';
+import { THREE, scene, camera, renderer, render, resize, setQuality, quality, label, scaleLabels, redrawLabels, coins, sparkle, confetti, dust, floatText, updateFx, M, G, glow, add, group } from './gfx.js';
 import { RARITY, CATS, CAT, PARTS, PART, STARTER, DESK_PRICE, UPGRADES, RANKS, eur, fmt } from './data.js';
 import * as Wd from './world.js';
 
@@ -8,30 +8,11 @@ const KEY = 'pcimperium3d_v2';
 const isTouch = matchMedia('(pointer:coarse)').matches;
 const fresh = () => ({
   money: 150, total: 0, bag: {}, desks: [{ ...STARTER }], ups: [], quest: 0, stars: 0, rebirths: 0,
-  sound: true, gq: isTouch ? 1 : 2, flags: {}, pos: [...Wd.SPAWN], last: Date.now()
+  skin: 'gamer', skins: [], sound: true, gq: isTouch ? 1 : 2, flags: {}, pos: [...Wd.SPAWN], last: Date.now()
 });
 let S = fresh();
 
-/* ---------- Ton ---------- */
-let actx = null;
-function tone(f, d = 0.08, type = 'sine', v = 0.05, delay = 0) {
-  if (!S.sound) return;
-  try {
-    actx = actx || new AudioContext();
-    const t = actx.currentTime + delay, o = actx.createOscillator(), g = actx.createGain();
-    o.type = type; o.frequency.setValueAtTime(f, t);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d + 0.02);
-  } catch (e) {}
-}
-const sfx = {
-  click: () => tone(660, 0.06, 'triangle', 0.04),
-  coin: () => { tone(988, 0.08, 'square', 0.025); tone(1319, 0.14, 'square', 0.025, 0.06); },
-  buy: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.16, 'triangle', 0.05, i * 0.07)),
-  bad: () => tone(160, 0.2, 'sawtooth', 0.03),
-  jump: () => tone(420, 0.1, 'sine', 0.04),
-  win: () => [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'triangle', 0.05, i * 0.09))
-};
+import { sfx, setSound, audioTick } from './audio.js';
 
 /* ---------- Rechnen ---------- */
 const has = u => S.ups.includes(u);
@@ -47,13 +28,39 @@ const starGain = () => Math.floor(Math.sqrt(S.total / 1e6)) - S.stars;
 // bestes Teil im Rucksack, das besser ist als das eingebaute
 const betterInBag = (d, k) => PARTS.filter(p => p.cat === k && bagN(p.id) && p.t > (d[k] ? PART[d[k]].t : -1)).sort((a, b) => b.t - a.t)[0];
 
+/* ---------- Untergrund (für Schritt-Geräusche) ---------- */
+const inBox = (b, x, z) => x > b.x1 && x < b.x2 && z > b.z1 && z < b.z2;
+function surface(x = P.x, z = P.z) {
+  if (inBox(Wd.STUDIO, x, z)) return 'wood';
+  if (inBox(Wd.SHOP, x, z)) return 'tile';
+  if (Math.hypot(x - 2, z) < 7.6 || Wd.onPath(x, z)) return 'stone';
+  return 'grass';
+}
+
 /* ---------- Spielfigur & NPCs ---------- */
-const me = Wd.makeChar({ skin: '#f5c9a0', shirt: '#2f7bff', pants: '#26324f', hair: '#6b3d1f', hairStyle: 'short', headset: true, logo: '#ffd84a', shoes: '#ffffff', brows: true });
+const SKINS = [
+  { id: 'gamer', n: 'Gamer', price: 0, o: { skin: '#f5c9a0', shirt: '#2f7bff', shirt2: '#2563d9', hood: '#2563d9', hoodie: true, pants: '#26324f', hair: '#6b3d1f', hairStyle: 'fluffy', headset: true, glow: '#3fd0ff', shoes: '#ffffff', sole: '#2f7bff', eye: '#3a7bff' } },
+  { id: 'katze', n: 'Kätzchen', price: 0, o: { skin: '#ffe0c7', shirt: '#ff8fc0', shirt2: '#ff6fae', hoodie: true, pants: '#7a5cff', hair: '#c9a6ff', hairStyle: 'long', ears: 'cat', eye: '#ff4f9a', lashes: true, shoes: '#ff8fc0', sole: '#ffffff' } },
+  { id: 'teddy', n: 'Teddy', price: 0, o: { skin: '#f2c49b', shirt: '#b07a4f', shirt2: '#9a6a43', hood: '#9a6a43', hoodie: true, hairStyle: 'hood', ears: 'bear', hair: '#5a3a1f', pants: '#4a3a2c', shoes: '#f4e6d4', sole: '#9a6a43', eye: '#7a4a22' } },
+  { id: 'neon', n: 'Neon', price: 5e3, o: { skin: '#e8b48a', shirt: '#22283c', jacket: '#3a4466', logo: '#3fd0ff', pants: '#141824', hair: '#3fb0ff', hairStyle: 'spiky', glasses: 'visor', glow: '#3fd0ff', shoes: '#1b1f2e', sole: '#3fd0ff', eye: '#3fd0ff' } },
+  { id: 'hase', n: 'Häschen', price: 25e3, o: { skin: '#ffe6d2', shirt: '#ffffff', hood: '#ffffff', shirt2: '#ffd1e0', hoodie: true, hairStyle: 'hood', ears: 'bunny', hair: '#f2c14e', pants: '#9ad7ff', shoes: '#ffd1e0', sole: '#ffffff', eye: '#ff6fae', lashes: true } },
+  { id: 'ninja', n: 'Ninja', price: 1e5, o: { skin: '#f0c29a', shirt: '#262a38', pants: '#262a38', band: '#e8404f', hair: '#16171c', hairStyle: 'spiky', shoes: '#262a38', sole: '#e8404f', eye: '#e8404f', brows: true, logo: '#e8404f' } },
+  { id: 'sonne', n: 'Sonnenschein', price: 5e5, o: { skin: '#c98f62', shirt: '#ffd23f', pants: '#ffffff', hair: '#2a1a10', hairStyle: 'buns', tie: '#ff8a3d', flower: '#ff6b9a', shoes: '#ff8a3d', sole: '#ffffff', eye: '#8a4b1f', lashes: true } },
+  { id: 'boss', n: 'Gold-Boss', price: 0, stars: 1, o: { skin: '#f5c9a0', shirt: '#ffffff', jacket: '#e0b23a', pants: '#1b1f2e', hair: '#1b1f27', hairStyle: 'fluffy', glasses: 'shades', crown: true, cape: '#c4213b', shoes: '#1b1f2e', sole: '#ffcf4a', eye: '#3a2a1a' } }
+];
+const SKIN = Object.fromEntries(SKINS.map(k => [k.id, k]));
+const ownsSkin = k => (!k.price && !k.stars) || S.skins.includes(k.id) || (k.stars && S.stars >= k.stars);
+let me = Wd.makeChar(SKINS[0].o), meSkin = 'gamer';
+function wearSkin(id) {
+  if (meSkin === id || !SKIN[id]) return;
+  scene.remove(me.g); me = Wd.makeChar(SKIN[id].o); meSkin = id;
+  me.g.position.set(P.x, P.y, P.z); me.g.rotation.y = P.face;
+}
 const P = { x: S.pos[0], y: 0, z: S.pos[1], vy: 0, face: Math.PI, ground: true, path: null, act: null, stepT: 0 };
 const nameTag = label(['Du'], { scale: 1.6, w: 256, h: 110, size: 62, bg: 'rgba(47,111,232,.92)' });
 scene.add(nameTag);
 
-const kai = Wd.makeChar({ skin: '#c98f62', shirt: '#ff8a3d', pants: '#26324f', cap: '#2f6fe8', hairStyle: 'none', apron: '#ffffff', brows: true, hair: '#2a1a10' });
+const kai = Wd.makeChar({ skin: '#c98f62', shirt: '#ff8a3d', pants: '#26324f', cap: '#2f6fe8', capDot: '#ffd84a', hairStyle: 'none', apron: '#ffffff', brows: true, hair: '#2a1a10', eye: '#6b3d1f', shoes: '#2f6fe8' });
 kai.g.position.set(Wd.COUNTER[0], 0.155, -6.3);
 const kaiTag = label(['Kai', 'Verkäufer'], { scale: 2.6, h: 150, fg2: '#ffd84a' }); kaiTag.position.set(Wd.COUNTER[0], 3.4, -6.3); scene.add(kaiTag);
 { // Klickfläche für Kai und Theke
@@ -64,9 +71,9 @@ const kaiTag = label(['Kai', 'Verkäufer'], { scale: 2.6, h: 150, fg2: '#ffd84a'
 }
 const WAY = [[-2, 6], [6, 8], [2, 10], [-4, -3], [8, -3], [10, 4], [-1, -7], [5, -7], [0, 11], [14, 5], [24, 5]];
 const npcs = [
-  { skin: '#ffd9b8', shirt: '#ff5a8a', pants: '#2b3346', hair: '#f2c14e', hairStyle: 'long' },
-  { skin: '#8d5a3b', shirt: '#5fe06a', pants: '#3a4660', hair: '#1b1f27', hairStyle: 'short' },
-  { skin: '#f2c49b', shirt: '#c06bff', pants: '#2a2f3a', cap: '#ff5a8a', hairStyle: 'short', hair: '#4a2a12' }
+  { skin: '#ffd9b8', shirt: '#ff5a8a', pants: '#2b3346', hair: '#f2c14e', hairStyle: 'pony', tie: '#5fd0ff', eye: '#2f9b5a', lashes: true, shoes: '#ffffff', sole: '#ff5a8a' },
+  { skin: '#8d5a3b', shirt: '#5fe06a', shirt2: '#47c254', hoodie: true, pants: '#3a4660', hair: '#1b1f27', hairStyle: 'fluffy', eye: '#5a3a1f', shoes: '#ffffff', sole: '#5fe06a' },
+  { skin: '#f2c49b', shirt: '#c06bff', pants: '#2a2f3a', cap: '#ff5a8a', capBack: true, hairStyle: 'none', hair: '#4a2a12', eye: '#4a7bff', glasses: 'shades', shoes: '#ffd84a' }
 ].map((o, i) => { const c = Wd.makeChar(o); const w = WAY[i * 3]; c.g.position.set(w[0], 0, w[1]); return { c, to: WAY[(i * 4 + 1) % WAY.length], wait: i }; });
 
 /* ---------- Schreibtische & Felder ---------- */
@@ -374,8 +381,9 @@ function tap(cx, cy) {
 $('zin').onclick = () => zoom = clampZoom(zoom - 0.2);
 $('zout').onclick = () => zoom = clampZoom(zoom + 0.2);
 $('near').onclick = () => { if (near) runAct(near); };
-$('bSnd').onclick = () => { S.sound = !S.sound; drawTop(); };
+$('bSnd').onclick = () => { S.sound = !S.sound; setSound(S.sound); drawTop(); save(); };
 $('bHelp').onclick = () => openHelp();
+$('bSkin').onclick = () => openSkins();
 // Vollbild: echtes Vollbild, sonst (z. B. iPhone) die Spiele-Webseite drumherum bitten
 const inFrame = window.parent !== window;
 const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
@@ -417,13 +425,14 @@ const rar = t => `<span class="rar" style="color:${RARITY[t].d}">${RARITY[t].n} 
 /* ---------- Seitenleiste ---------- */
 let panel = null, panelRender = null, focus = null;
 function openPanel(kind, title, renderFn, foc) {
+  if (!panel) sfx.open();
   panel = kind; panelRender = renderFn; focus = foc;
   $('ptitle').textContent = title; $('panel').hidden = false; document.body.classList.add('open');
   P.path = null; marker.visible = false;
   redraw();
 }
 function redraw() { if (!panelRender) return; const b = $('pbody'), sc = b.scrollTop; b.innerHTML = panelRender(); b.scrollTop = sc; drawTop(); }
-function closePanel() { panel = null; panelRender = null; focus = null; $('panel').hidden = true; document.body.classList.remove('open'); }
+function closePanel() { if (panel) sfx.close(); if (panel === 'skins') wearSkin(S.skin); panel = null; panelRender = null; focus = null; $('panel').hidden = true; document.body.classList.remove('open'); }
 $('pclose').onclick = closePanel;
 
 let shopTab = 'gpu';
@@ -470,6 +479,46 @@ function openReb() {
       <button class="btn big gold ${g >= 1 ? '' : 'off'}" data-act="reb">Neustart für +${Math.max(0, g)} ★</button></div>`;
   }, { x: Wd.REB[0], y: 2.6, z: Wd.REB[1], off: [0, 6.5, 10.5] });
 }
+/* ---------- Skins: kleine 3D-Porträts, mit dem echten Renderer gezeichnet ---------- */
+const thumbs = {};
+function makeThumbs() {
+  const todo = SKINS.filter(k => !thumbs[k.id]); if (!todo.length) return;
+  const sz = 200, pr = renderer.getPixelRatio(), cv = renderer.domElement;
+  if (cv.width < sz * pr || cv.height < sz * pr) return;
+  const sc = new THREE.Scene(); sc.environment = scene.environment; sc.background = new THREE.Color('#dfe9ff');
+  sc.add(new THREE.HemisphereLight('#ffffff', '#b9c6e6', 1.3));
+  const l = new THREE.DirectionalLight('#fff4e6', 2.2); l.position.set(2, 4, 5); sc.add(l);
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50); cam.position.set(0, 1.85, 5.5); cam.lookAt(0, 1.35, 0);
+  const vp = new THREE.Vector4(); renderer.getViewport(vp);
+  const sm = renderer.shadowMap.enabled; renderer.shadowMap.enabled = false;
+  const out = document.createElement('canvas'); out.width = out.height = sz * pr; const c2 = out.getContext('2d');
+  renderer.setRenderTarget(null); renderer.setViewport(0, 0, sz, sz);
+  for (const k of todo) {
+    const ch = Wd.makeChar(k.o, sc); ch.g.rotation.y = -0.35; ch.head.rotation.x = 0.06;
+    renderer.render(sc, cam);
+    c2.drawImage(cv, 0, cv.height - sz * pr, sz * pr, sz * pr, 0, 0, sz * pr, sz * pr);
+    thumbs[k.id] = out.toDataURL('image/jpeg', 0.9);
+    sc.remove(ch.g);
+  }
+  renderer.shadowMap.enabled = sm; renderer.setViewport(vp);
+  render();
+}
+let tryOn = null;
+function openSkins() {
+  makeThumbs(); tryOn = null;
+  openPanel('skins', 'Skins', () => {
+    const cards = SKINS.map(k => {
+      const own = ownsSkin(k), on = S.skin === k.id, sel = (tryOn || S.skin) === k.id;
+      const btn = on ? `<button class="btn sec" disabled>Angezogen</button>`
+        : own ? `<button class="btn" data-act="wear" data-k="${k.id}">Anziehen</button>`
+        : k.stars ? `<button class="btn off" data-act="try" data-k="${k.id}">★ ${k.stars} Stern</button>`
+        : `<button class="btn ${S.money >= k.price ? '' : 'off'}" data-act="skinbuy" data-k="${k.id}">${eur(k.price)}</button>`;
+      return `<div class="card skin ${sel ? 'sel' : ''} ${own ? '' : 'locked'}" data-act="try" data-k="${k.id}">${on ? '<i class="badge ok">✓</i>' : ''}
+        <div class="pic">${thumbs[k.id] ? `<img src="${thumbs[k.id]}" alt="">` : ''}${own ? '' : '<i class="lk">🔒</i>'}</div><b>${k.n}</b>${btn}</div>`;
+    }).join('');
+    return `<p class="hint">Tipp auf einen Skin, um ihn anzuprobieren.</p><div class="cards">${cards}</div>`;
+  }, { x: P.x, y: 1.3, z: P.z, off: [0, 2.2, 7.2] });
+}
 function openHelp() {
   openPanel('help', 'So spielst du', () => `<div class="help">
     <p><b>Laufen:</b> Finger auf den Bildschirm legen und ziehen – wie ein Joystick. Oder kurz irgendwohin tippen, dann läuft deine Figur allein hin. Am PC: WASD oder Pfeiltasten, Leertaste zum Springen.</p>
@@ -486,6 +535,14 @@ $('pbody').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act;
   if (a === 'tab') { shopTab = b.dataset.k; sfx.click(); }
+  if (a === 'try') { const k = SKIN[b.dataset.k]; if (ownsSkin(k)) { if (S.skin !== k.id) { S.skin = k.id; sfx.equip(); } tryOn = null; } else { tryOn = k.id; sfx.pop(); } wearSkin(k.id); }
+  if (a === 'wear') { S.skin = b.dataset.k; tryOn = null; wearSkin(S.skin); sfx.equip(); sparkle(new THREE.Vector3(P.x, P.y + 1.5, P.z), '#ffffff', 16, 2); }
+  if (a === 'skinbuy') {
+    const k = SKIN[b.dataset.k];
+    if (S.money < k.price) { toast(`Dir fehlen noch ${eur(k.price - S.money)} für ${k.n}.`, 'bad'); sfx.bad(); tryOn = k.id; wearSkin(k.id); redraw(); return; }
+    S.money -= k.price; S.skins.push(k.id); S.skin = k.id; tryOn = null; wearSkin(k.id); sfx.buy();
+    confetti(new THREE.Vector3(P.x, P.y + 2, P.z), 30); toast(`Neuer Skin: ${k.n}!`, 'good');
+  }
   if (a === 'buy') {
     const p = PART[b.dataset.id];
     if (S.money < p.price) { toast(`Dir fehlen noch ${eur(p.price - S.money)}.`, 'bad'); sfx.bad(); return; }
@@ -501,7 +558,7 @@ $('pbody').addEventListener('click', e => {
     if (back) earn(back);
     refreshDesk(deskI);
     const pos = desks[deskI].pc.getWorldPosition(new THREE.Vector3()); pos.y += 0.6;
-    sparkle(pos, '#8dff7a', 26); confetti(pos, 24); sfx.win();
+    sparkle(pos, '#8dff7a', 26); confetti(pos, 24); sfx.build();
     toast(`Eingebaut! Altes Teil verkauft: +${eur(back)}`, 'good'); checkQuest();
   }
   if (a === 'goshop') { closePanel(); doAct({ type: 'shop' }); return; }
@@ -512,7 +569,7 @@ $('pbody').addEventListener('click', e => {
   if (a === 'rebno') { openReb(); return; }
   if (a === 'reb2') {
     const g = starGain(); if (g < 1) return;
-    const keep = { total: S.total, stars: S.stars + g, rebirths: S.rebirths + 1, quest: S.quest, sound: S.sound, gq: S.gq, gqUser: S.gqUser, flags: S.flags, pos: [P.x, P.z] };
+    const keep = { skin: S.skin, skins: S.skins, total: S.total, stars: S.stars + g, rebirths: S.rebirths + 1, quest: S.quest, sound: S.sound, gq: S.gq, gqUser: S.gqUser, flags: S.flags, pos: [P.x, P.z] };
     S = Object.assign(fresh(), keep);
     loadWorld(); closePanel(); sfx.win(); confetti(new THREE.Vector3(Wd.REB[0], 5, Wd.REB[1]), 60);
     toast(`Neustart! Du hast jetzt ${S.stars} Sterne: +${S.stars * 25} % Geld.`, 'good'); checkQuest(); save(); return;
@@ -594,13 +651,16 @@ function physics(dt) {
   if (jumpQ && P.ground) { P.vy = 10; P.ground = false; sfx.jump(); }
   jumpQ = false;
   P.vy -= 30 * dt; P.y += P.vy * dt;
-  if (P.y <= gy) { if (!P.ground && P.vy < -6) for (let i = 0; i < 5; i++) dust(new THREE.Vector3(P.x, gy + 0.1, P.z)); P.y = gy; P.vy = 0; P.ground = true; }
+  if (P.y <= gy) { if (!P.ground && P.vy < -6) { for (let i = 0; i < 5; i++) dust(new THREE.Vector3(P.x, gy + 0.1, P.z)); sfx.land(P.vy < -12); } P.y = gy; P.vy = 0; P.ground = true; }
   else if (P.y > gy + 0.05) P.ground = false;
   const speed = Math.hypot(mx, mz);
   if (speed > 0.1) {
     let d = Math.atan2(mx, mz) - P.face; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
     P.face += d * Math.min(1, dt * 14);
-    P.stepT += dt; if (P.stepT > 0.18 && P.ground) { P.stepT = 0; dust(new THREE.Vector3(P.x - mx * 0.03, P.y + 0.05, P.z - mz * 0.03)); }
+    P.stepT += dt; if (P.stepT > 0.18 && P.ground) { P.stepT = 0; sfx.step(surface()); if (surface() === 'grass' || surface() === 'stone') dust(new THREE.Vector3(P.x - mx * 0.03, P.y + 0.05, P.z - mz * 0.03)); }
+  } else if (panel === 'skins') {
+    let d = Math.sin(T * 0.7) * 0.45 - P.face; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+    P.face += d * Math.min(1, dt * 5);
   } else if (panel === 'desk' || panel === 'shop') {
     const fx = focus.x - P.x, fz = focus.z - P.z;
     let d = Math.atan2(fx, fz) - P.face; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
@@ -649,7 +709,7 @@ function cameraStep(dt) {
 }
 
 /* ---------- Welt-Animationen ---------- */
-let T = 0, kaiWave = 0, coinT = 0;
+let T = 0, kaiWave = 0, coinT = 0, wasInShop = false;
 function worldStep(dt) {
   T += dt;
   Wd.animated.forEach(f => f(dt, T));
@@ -678,7 +738,11 @@ function worldStep(dt) {
     d.lbl.visible = d.up || near || panel === 'desk';
   });
   // Markise wird durchsichtig, wenn man im Laden ist (sonst verdeckt sie die Sicht)
-  const inShop = (P.x > 12 && P.x < 32 && P.z < 3 && P.z > -14) || panel === 'shop';
+  const inShopNow = P.x > 12 && P.x < 32 && P.z < 3 && P.z > -14;
+  if (inShopNow && !wasInShop) sfx.chime();
+  wasInShop = inShopNow;
+  audioTick(dt, { x: P.x, z: P.z, inside: inShopNow || inBox(Wd.STUDIO, P.x, P.z) });
+  const inShop = inShopNow || panel === 'shop';
   Wd.awning.mats.forEach(m => {
     m.opacity += ((inShop ? 0 : 1) - m.opacity) * Math.min(1, dt * 6);
     if (m.opacity > 0.985) m.opacity = 1;
@@ -781,6 +845,9 @@ function start(data) {
   if (!src) try { src = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   if (src && src.desks) S = Object.assign(fresh(), src);
   setQuality(S.gq);
+  setSound(S.sound);
+  if (!SKIN[S.skin]) S.skin = 'gamer';
+  wearSkin(S.skin);
   window.claude?.hot?.snapshot?.(() => { S.pos = [P.x, P.z]; return S; });
   Wd.buildShowcase();
   loadWorld();

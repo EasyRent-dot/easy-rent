@@ -6,7 +6,7 @@ window.SPIELE = [
     id: 'pc-imperium',
     titel: 'PC Imperium',
     kurz: 'Bau dein eigenes PC-Imperium in 3D!',
-    text: 'Lauf mit deiner Figur durch die Stadt, kauf bei Kai im Laden immer bessere PC-Teile und bau sie in deine Gaming-PCs ein. Jeder PC verdient Geld – damit kaufst du neue Schreibtische, RGB-Licht und am Ende ein goldenes Studio.',
+    text: 'Lauf mit deiner Figur durch die Stadt, kauf bei Kai im Laden immer bessere PC-Teile und bau sie in deine Gaming-PCs ein. Jeder PC verdient Geld – damit kaufst du neue Schreibtische, RGB-Licht und am Ende ein goldenes Studio. Mit 8 süßen Skins für deine Figur.',
     steuerung: 'Handy: Finger auf den Bildschirm legen und ziehen zum Laufen, kurz tippen zum Hinlaufen, Pfeil-Knopf zum Springen. PC: WASD und Leertaste oder klicken. Nicht sicher, was jetzt? Tipp auf „Los“ bei der Aufgabe.',
     kategorien: ['Tycoon', '3D'],
     farbe: '#3d7bff',

@@ -41,4 +41,7 @@ Ein Spiel darf mehrere Dateien haben (`index.html` + `js/`). PC Imperium nutzt t
 - **Aufgaben** mit gelbem Zielpfeil führen durch das Spiel.
 - **Neustart** an der goldenen Statue: Jeder Stern bringt dauerhaft +25 %.
 - **Grafik:** Bloom-Leuchten, weiche Schatten, Ambient Occlusion (auf Hoch), Farbkorrektur mit Vignette, Umgebungsreflexionen und ein Himmel mit Sonne. Die Qualität passt sich automatisch an, wenn es ruckelt; im Hilfe-Menü kann man sie selbst auf Niedrig, Mittel oder Hoch stellen.
+- **Skins:** Über den T-Shirt-Knopf oben wählt man seinen Look: 8 Skins im Chibi-Stil (Gamer, Kätzchen, Teddy, Neon, Häschen, Ninja, Sonnenschein, Gold-Boss). Drei sind gratis, die anderen kosten Geld oder einen Imperium-Stern. Antippen zeigt den Skin sofort an der eigenen Figur; die kleinen Bilder werden live mit der 3D-Grafik gezeichnet.
+- **Welt:** Wege mit runden Ecken und Steinkante, runde Säulen und weiche Abdeckungen an den Häusern, runde Schaufenster am Laden, Büsche mit Blüten, Schmetterlinge, weiche Grasbüschel und ein Rasen ohne sichtbare Kacheln.
+- **Ton** (`js/audio.js`): alles live erzeugt, mit Hall – weiche Glocken statt Piepen, Schritte je nach Boden (Gras, Stein, Holz, Fliesen), Türglocke beim Laden, Plätschern am Brunnen, Vogelzwitschern draußen und leise Hintergrundmusik, die immer zur Tonart passt.
 - Speichert automatisch im Browser. Für bis zu 2 Stunden Abwesenheit gibt es die Hälfte der Einnahmen.
