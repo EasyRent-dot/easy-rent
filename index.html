@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zockerzone – Kostenlose Browser-Spiele</title>
+<meta name="description" content="Zockerzone: kostenlose Spiele direkt im Browser, ohne Download. Tycoon-, Klicker- und 3D-Spiele für PC, Tablet und Handy.">
+<meta name="claude:search" content="Zockerzone ist eine deutsche Spiele-Webseite mit kostenlosen Browser-Spielen wie PC Imperium und Blobby Tycoon. Startseite mit Suche, Kategorien, Favoriten und zuletzt gespielten Spielen.">
+<meta name="theme-color" content="#6c4cff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/portal.css">
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="logo" href="index.html" id="logo"></a>
+  <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <input id="q" type="search" placeholder="Spiel suchen …" aria-label="Spiel suchen" autocomplete="off"></label>
+</div></header>
+
+<main>
+  <section class="hero" id="hero"></section>
+
+  <div id="recentWrap" hidden>
+    <div class="sec"><h2>Weiterspielen</h2></div>
+    <div class="row-scroll" id="recent"></div>
+  </div>
+
+  <div class="sec" id="alle"><h2>Alle Spiele</h2><span class="n" id="count"></span></div>
+  <div class="chips" id="chips"></div>
+  <div class="grid" id="grid"></div>
+</main>
+
+<footer><b>Zockerzone</b><br>Kostenlose Spiele direkt im Browser – ohne Download, ohne Anmeldung.<br>Dein Spielstand wird automatisch auf deinem Gerät gespeichert.</footer>
+
+<script src="games/spiele.js"></script>
+<script src="assets/portal.js"></script>
+<script>
+$('#logo').innerHTML = logoHTML();
+
+// Großes Spiel oben, wechselt alle paar Sekunden
+let heroI = 0, heroT;
+function hero(i) {
+  if (!ALLE.length) return;
+  heroI = (i + ALLE.length) % ALLE.length;
+  const s = ALLE[heroI], h = $('#hero');
+  h.style.setProperty('--hc', s.farbe);
+  h.innerHTML = `<a class="pic" href="${link(s)}" tabindex="-1"><img src="${esc(s.bild)}" alt="" width="800" height="450"></a>
+    <div class="txt">
+      <span class="kicker">${s.neu ? '★ Neu' : '★ Tipp'} · ${esc(s.kategorien.join(' · '))}</span>
+      <h1>${esc(s.titel)}</h1>
+      <p>${esc(s.text)}</p>
+      <div class="row"><a class="btn" href="${link(s)}">${ICON.play}Jetzt spielen</a></div>
+    </div>
+    ${ALLE.length > 1 ? `<div class="dots">${ALLE.map((_, j) => `<button data-h="${j}" class="${j === heroI ? 'on' : ''}" aria-label="Spiel ${j + 1}"></button>`).join('')}</div>` : ''}`;
+  h.querySelector('.txt').animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.22,.9,.32,1)' });
+  h.querySelector('img').animate([{ opacity: .3 }, { opacity: 1 }], { duration: 500 });
+  clearTimeout(heroT);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) heroT = setTimeout(() => hero(heroI + 1), 8000);
+}
+$('#hero').addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (b) hero(+b.dataset.h) });
+$('#hero').addEventListener('mouseenter', () => clearTimeout(heroT));
+$('#hero').addEventListener('mouseleave', () => hero(heroI));
+
+// Kategorien
+let kat = 'Alle';
+function chips() {
+  const k = ['Alle', ...new Set(ALLE.flatMap(s => s.kategorien))];
+  if (favs().length) k.splice(1, 0, '♥ Favoriten');
+  if (!k.includes(kat)) kat = 'Alle';
+  $('#chips').innerHTML = k.map(x => `<button class="chip ${x === kat ? 'on' : ''}" data-k="${esc(x)}">${esc(x)}</button>`).join('');
+}
+$('#chips').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; kat = b.dataset.k; chips(); grid() });
+
+function grid() {
+  const q = $('#q').value.trim().toLowerCase();
+  const list = ALLE.filter(s =>
+    (kat === 'Alle' || (kat === '♥ Favoriten' ? istFav(s.id) : s.kategorien.includes(kat))) &&
+    (!q || (s.titel + ' ' + s.kurz + ' ' + s.kategorien.join(' ')).toLowerCase().includes(q)));
+  $('#count').textContent = list.length;
+  let h = list.map(karte).join('');
+  if (!list.length) h = `<div class="empty">Kein Spiel gefunden${q ? ` für „${esc(q)}“` : ''}.</div>`;
+  else if (kat === 'Alle' && !q) h += `<div class="card soon">${ICON.soon}<h3>Bald mehr Spiele!</h3><p>Hier kommen bald neue Spiele dazu.</p></div>`;
+  $('#grid').innerHTML = h;
+}
+$('#q').addEventListener('input', () => { grid(); if ($('#q').value) $('#alle').scrollIntoView({ block: 'start' }) });
+
+function recent() {
+  const r = zuletzt();
+  $('#recentWrap').hidden = !r.length;
+  $('#recent').innerHTML = r.map(karte).join('');
+}
+document.addEventListener('favs', () => { chips(); if (kat === '♥ Favoriten') grid() });
+// Beim Zurückkehren (Zurück-Taste) Listen auffrischen
+addEventListener('pageshow', () => { recent(); chips(); grid() });
+
+hero(0);
+</script>
+</body>
+</html>

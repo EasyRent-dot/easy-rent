@@ -1,12 +1,31 @@
-# Spiele-Sammlung
+# Zockerzone – Spiele-Webseite
 
-Browser-Spiele für die eigene Spiele-Webseite. Jedes Spiel liegt in einem eigenen Ordner unter `games/` und ist eine einzelne HTML-Datei ohne Abhängigkeiten (außer Google Fonts), damit es überall eingebunden werden kann (direkt oder per `<iframe>`).
+Eigene Spiele-Webseite mit kostenlosen Browser-Spielen. Startseite: `index.html`, Spielseite: `spielen.html?spiel=<id>`.
+
+## Aufbau
+
+| Datei | Inhalt |
+|---|---|
+| `index.html` | Startseite: großes Spiel oben, Suche, Kategorien, Favoriten, „Weiterspielen“ |
+| `spielen.html` | Spielt ein Spiel im Rahmen, mit Vollbild, Neu laden, Favorit und „Mehr Spiele“ |
+| `assets/portal.css`, `assets/portal.js` | Aussehen und gemeinsamer Code |
+| `games/spiele.js` | **Liste aller Spiele** |
+| `games/<id>/` | Ein Ordner pro Spiel mit `index.html` und `cover.jpg` |
+
+## Neues Spiel hinzufügen
+
+1. Ordner `games/<id>/` anlegen, darin `index.html` (das Spiel) und `cover.jpg` (Vorschaubild, 800 × 450).
+2. In `games/spiele.js` einen Eintrag oben in die Liste schreiben (Titel, kurzer Satz, Beschreibung, Steuerung, Kategorien, Farbe).
+3. Fertig – das Spiel erscheint automatisch auf der Startseite.
+
+Zum lokalen Testen einen kleinen Webserver im Hauptordner starten (z. B. `python3 -m http.server`) und `http://localhost:8000` öffnen.
 
 ## Spiele
 
 | Spiel | Ordner | Genre |
 |---|---|---|
 | PC Imperium | `games/pc-imperium/` | 3D-Tycoon (Roblox-Stil) |
+| Blobby Tycoon | `games/blobby-tycoon/` | Klicker / Idle-Tycoon |
 
 Ein Spiel darf mehrere Dateien haben (`index.html` + `js/`). PC Imperium nutzt three.js 0.160 als ES-Modul von jsDelivr (Import-Map in `index.html`). Zum lokalen Testen braucht es einen kleinen Webserver (z. B. `python3 -m http.server`), weil Browser Module nicht direkt aus Dateien laden.
 
