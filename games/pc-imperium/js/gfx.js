@@ -4,6 +4,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
@@ -61,15 +63,44 @@ sky.renderOrder = -10;
 scene.add(sky);
 
 /* Nachbearbeitung: Leuchten (Bloom) */
-let composer = null, bloom = null;
+let composer = null, bloom = null, ao = null;
 export const quality = { level: 2 };
+// Farbkorrektur: etwas kräftigere Farben, mehr Kontrast, weicher dunkler Rand
+const GradeShader = {
+  uniforms: { tDiffuse: { value: null }, sat: { value: 1.12 }, con: { value: 1.06 }, vig: { value: 0.32 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float sat, con, vig; varying vec2 vUv;
+    void main(){
+      vec4 c = texture2D(tDiffuse, vUv);
+      float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+      c.rgb = mix(vec3(l), c.rgb, sat);
+      c.rgb = (c.rgb - 0.5) * con + 0.5;
+      vec2 d = vUv - 0.5;
+      c.rgb *= 1.0 - vig * smoothstep(0.35, 0.95, length(d * vec2(1.15, 1.0)) * 1.25);
+      gl_FragColor = vec4(clamp(c.rgb, 0.0, 1.0), c.a);
+    }`
+};
 function makeComposer() {
   const rt = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 4 });
   composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
+  ao = new GTAOPass(scene, camera, 2, 2);
+  ao.updateGtaoMaterial({ radius: 0.9, distanceExponent: 1.6, thickness: 1.2, scale: 1.15, samples: 12 });
+  ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
+  ao.blendIntensity = 0.85;
+  // Schilder, Partikel und unsichtbare Klickflächen bekommen keinen Schatten
+  ao.overrideVisibility = function () {
+    const c = this._visibilityCache;
+    this.scene.traverse(o => {
+      c.set(o, o.visible);
+      if (o.isPoints || o.isLine || o.isSprite || (o.material && o.material.transparent && o.material.opacity < 0.6)) o.visible = false;
+    });
+  };
+  composer.addPass(ao);
   bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.45, 1.9);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
+  composer.addPass(new ShaderPass(GradeShader));
 }
 makeComposer();
 
@@ -81,6 +112,7 @@ export function setQuality(l) {
     scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); });
   }
   sun.shadow.mapSize.set(l === 2 ? 4096 : 2048, l === 2 ? 4096 : 2048);
+  ao.enabled = l === 2;
   if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
   resize();
 }

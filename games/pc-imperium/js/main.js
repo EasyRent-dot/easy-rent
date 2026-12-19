@@ -76,7 +76,24 @@ function refreshDesk(i, instant) {
   const d = desks[i];
   Wd.buildPC(d, S.desks[i], true);
   if (instant) d.pc.scale.setScalar(1);
-  d.lbl.userData.set([`PC ${i + 1}`, eur(incOf(S.desks[i])) + ' pro Sek.'], { fg2: '#8dff7a' });
+  deskLabel(i, true);
+}
+// Schild über dem PC: normal nur Name und Verdienst, bei neuen Teilen im Rucksack ein gelber Hinweis
+// Der PC, bei dem neue Teile aus dem Rucksack am meisten bringen
+function upDesk() {
+  let best = -1, gain = 0;
+  S.desks.forEach((d, i) => {
+    const g = CATS.reduce((a, c) => { const b = betterInBag(d, c.k); return a + (b ? b.power - PART[d[c.k]].power : 0); }, 0);
+    if (g > gain) { gain = g; best = i; }
+  });
+  return best;
+}
+function deskLabel(i, force) {
+  const d = desks[i], up = i === upDesk();
+  const key = up + '|' + incOf(S.desks[i]);
+  if (!force && d.lkey === key) return;
+  d.lkey = key; d.up = up;
+  d.lbl.userData.set(up ? [`PC ${i + 1}`, '★ Neue Teile einbauen!'] : [`PC ${i + 1}`, eur(incOf(S.desks[i])) + ' pro Sek.'], { fg2: up ? '#ffd84a' : '#8dff7a', bg: up ? 'rgba(160,90,0,.92)' : undefined });
 }
 let pads = [];
 function refreshPads() {
@@ -154,12 +171,36 @@ function checkQuest() {
   }
   drawQuest();
 }
+// Was soll man als Nächstes tun? Liefert ein Ziel für den Los-Knopf und den Randpfeil.
+function nextGoal() {
+  const q = QUESTS[S.quest];
+  const i = upDesk();
+  if (q && q.at && S.quest < 5) {
+    const at = q.at();
+    if (at === Wd.COUNTER) return { act: { type: 'shop' }, at };
+    if (S.quest === 2) return { act: { type: 'desk', i: 0 }, at };
+    if (at === Wd.REB) return { act: { type: 'reb' }, at };
+    return { walk: at, at };
+  }
+  if (q && q.at && q.at() === Wd.REB) return { act: { type: 'reb' }, at: Wd.REB };
+  if (i >= 0) return { act: { type: 'desk', i }, at: Wd.DESK_POS[i] };
+  const pad = pads.filter(p => S.money >= p.buy.price).sort((a, b) => a.buy.price - b.buy.price)[0];
+  if (pad) return { walk: [pad.x, pad.z], at: [pad.x, pad.z] };
+  if (starGain() >= Math.max(1, S.stars)) return { act: { type: 'reb' }, at: Wd.REB };
+  return { act: { type: 'shop' }, at: Wd.COUNTER };
+}
+function goNext() {
+  const g = nextGoal(); sfx.click();
+  if (panel) closePanel();
+  if (g.act) doAct(g.act); else walkTo(g.walk[0], g.walk[1] + 0.2);
+}
 function drawQuest() {
   const q = QUESTS[S.quest];
   $('qnum').textContent = `Aufgabe ${Math.min(S.quest + 1, QUESTS.length)} von ${QUESTS.length}`;
   $('qtext').textContent = q.t;
   $('qbar').style.width = (S.quest / (QUESTS.length - 1) * 100) + '%';
 }
+$('quest').onclick = goNext;
 // Zielpfeil
 const arrow = group();
 {
@@ -273,24 +314,45 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
 const cv = $('c'), ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const touches = new Map(); let pinch0 = null, downAt = null;
+// Joystick: Finger (oder Maus) gedrückt halten und ziehen = laufen. Kurz tippen = hinlaufen.
+const joy = { id: null, on: false, ox: 0, oy: 0, x: 0, y: 0 }, JR = 56;
+function joyEnd() { joy.id = null; joy.on = false; joy.x = joy.y = 0; $('joy').hidden = true; }
 cv.addEventListener('pointerdown', e => {
   touches.set(e.pointerId, [e.clientX, e.clientY]);
-  if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch0 = [Math.hypot(a[0] - b[0], a[1] - b[1]), zoom]; downAt = null; }
-  else downAt = [e.clientX, e.clientY, performance.now()];
+  try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+  if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch0 = [Math.hypot(a[0] - b[0], a[1] - b[1]), zoom]; downAt = null; joyEnd(); }
+  else if (touches.size === 1) { downAt = [e.clientX, e.clientY, performance.now()]; joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; }
 });
 cv.addEventListener('pointermove', e => {
   if (touches.has(e.pointerId)) touches.set(e.pointerId, [e.clientX, e.clientY]);
   if (pinch0 && touches.size === 2) { const [a, b] = [...touches.values()]; zoom = clampZoom(pinch0[1] * pinch0[0] / Math.max(40, Math.hypot(a[0] - b[0], a[1] - b[1]))); }
-  if (!isTouch) cv.style.cursor = pick(e.clientX, e.clientY)?.act ? 'pointer' : 'default';
+  if (joy.id === e.pointerId && touches.size === 1) {
+    let dx = e.clientX - joy.ox, dy = e.clientY - joy.oy, d = Math.hypot(dx, dy);
+    if (!joy.on && d > 14) {
+      joy.on = true; downAt = null; $('joy').hidden = false;
+      if (!S.flags.joy) { S.flags.joy = 1; $('hintJoy').hidden = true; }
+    }
+    if (joy.on) {
+      // Der Joystick wandert mit, wenn der Finger weit wegzieht
+      if (d > JR * 1.4) { const k = (d - JR * 1.4) / d; joy.ox += dx * k; joy.oy += dy * k; dx = e.clientX - joy.ox; dy = e.clientY - joy.oy; d = Math.hypot(dx, dy); }
+      const m = Math.min(1, d / JR), n = d > 0 ? 1 / d : 0;
+      joy.x = dx * n * m; joy.y = dy * n * m;
+      $('joy').style.transform = `translate(${joy.ox}px,${joy.oy}px)`;
+      $('knob').style.transform = `translate(${joy.x * JR}px,${joy.y * JR}px)`;
+    }
+  }
+  if (!isTouch && !joy.on) cv.style.cursor = pick(e.clientX, e.clientY)?.act ? 'pointer' : 'default';
 });
 const endPtr = e => {
   touches.delete(e.pointerId);
   if (touches.size < 2) pinch0 = null;
+  if (e.pointerId === joy.id) joyEnd();
   if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) < 12 && performance.now() - downAt[2] < 600) tap(e.clientX, e.clientY);
   downAt = null;
 };
 cv.addEventListener('pointerup', endPtr);
-cv.addEventListener('pointercancel', e => { touches.delete(e.pointerId); pinch0 = null; downAt = null; });
+cv.addEventListener('pointercancel', e => { touches.delete(e.pointerId); pinch0 = null; downAt = null; if (e.pointerId === joy.id) joyEnd(); });
+$('jump').addEventListener('pointerdown', e => { e.preventDefault(); jumpQ = true; });
 cv.addEventListener('wheel', e => { zoom = clampZoom(zoom * (1 + e.deltaY * 0.001)); e.preventDefault(); }, { passive: false });
 const clampZoom = z => Math.min(1.6, Math.max(0.5, z));
 function pick(cx, cy) {
@@ -314,6 +376,23 @@ $('zout').onclick = () => zoom = clampZoom(zoom + 0.2);
 $('near').onclick = () => { if (near) runAct(near); };
 $('bSnd').onclick = () => { S.sound = !S.sound; drawTop(); };
 $('bHelp').onclick = () => openHelp();
+// Vollbild: echtes Vollbild, sonst (z. B. iPhone) die Spiele-Webseite drumherum bitten
+const inFrame = window.parent !== window;
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+let pseudoFs = false;
+function vollbild() {
+  const d = document, el = d.documentElement;
+  if (inFrame) { parent.postMessage({ zz: 'vollbild', an: !pseudoFs }, '*'); return; }
+  if (fsEl()) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+  const rq = el.requestFullscreen || el.webkitRequestFullscreen;
+  const fallback = () => { if (inFrame) parent.postMessage({ zz: 'vollbild', an: true }, '*'); };
+  if (rq) { try { const r = rq.call(el, { navigationUI: 'hide' }); if (r && r.catch) r.catch(fallback); } catch (er) { fallback(); } } else fallback();
+}
+const fsIcon = () => $('bFs').classList.toggle('on', !!fsEl() || pseudoFs);
+addEventListener('message', e => { if (e.data && e.data.zz === 'vollbild-status') { pseudoFs = !!e.data.an; fsIcon(); } });
+document.addEventListener('fullscreenchange', fsIcon); document.addEventListener('webkitfullscreenchange', fsIcon);
+if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen) && !inFrame) $('bFs').hidden = true;
+$('bFs').onclick = vollbild;
 
 /* ---------- Meldungen ---------- */
 function toast(t, kind = '') {
@@ -377,7 +456,7 @@ function openDesk(i) {
     return `<div class="stats"><div><span>Leistung</span><b>${fmt(power(d))}</b></div><div><span>Verdient</span><b>${eur(incOf(d))}/s</b></div></div>
       ${ups.length ? `<button class="btn big" data-act="all">Alle neuen Teile einbauen</button>` : `<div class="tip">Bessere Teile bekommst du bei Kai im Laden.<button class="btn" data-act="goshop">Zum Laden laufen</button></div>`}
       <div class="slots">${rows}</div><p class="hint">Alte Teile verkaufst du beim Einbauen automatisch für die Hälfte.</p>`;
-  }, { x: x + 1.2, y: 1.6, z: z, dist: 6.5 });
+  }, { x: x + 1.2, y: 1.6, z: z, dist: 6.5, off: [3.6, 5.6, 5.4] });
 }
 function openReb() {
   openPanel('reb', 'Neustart', () => {
@@ -391,7 +470,8 @@ function openReb() {
 }
 function openHelp() {
   openPanel('help', 'So spielst du', () => `<div class="help">
-    <p><b>Laufen:</b> Tipp oder klick einfach irgendwohin. Am PC geht auch WASD.</p>
+    <p><b>Laufen:</b> Finger auf den Bildschirm legen und ziehen – wie ein Joystick. Oder kurz irgendwohin tippen, dann läuft deine Figur allein hin. Am PC: WASD oder Pfeiltasten, Leertaste zum Springen.</p>
+    <p><b>Nicht sicher, was jetzt?</b> Tipp auf die Aufgabe oben. Deine Figur läuft direkt zum nächsten Ziel.</p>
     <p><b>Benutzen:</b> Tipp auf Kai, einen PC oder die goldene Statue. Deine Figur läuft hin.</p>
     <p><b>Kaufen:</b> Lauf auf ein grünes Feld, um Schreibtische und Upgrades zu kaufen.</p>
     <p><b>Zoomen:</b> Mausrad, zwei Finger oder die Knöpfe + und −.</p>
@@ -430,12 +510,12 @@ $('pbody').addEventListener('click', e => {
   if (a === 'rebno') { openReb(); return; }
   if (a === 'reb2') {
     const g = starGain(); if (g < 1) return;
-    const keep = { total: S.total, stars: S.stars + g, rebirths: S.rebirths + 1, quest: S.quest, sound: S.sound, gq: S.gq, flags: S.flags, pos: [P.x, P.z] };
+    const keep = { total: S.total, stars: S.stars + g, rebirths: S.rebirths + 1, quest: S.quest, sound: S.sound, gq: S.gq, gqUser: S.gqUser, flags: S.flags, pos: [P.x, P.z] };
     S = Object.assign(fresh(), keep);
     loadWorld(); closePanel(); sfx.win(); confetti(new THREE.Vector3(Wd.REB[0], 5, Wd.REB[1]), 60);
     toast(`Neustart! Du hast jetzt ${S.stars} Sterne: +${S.stars * 25} % Geld.`, 'good'); checkQuest(); save(); return;
   }
-  if (a === 'gq') { S.gq = +b.dataset.k; setQuality(S.gq); }
+  if (a === 'gq') { S.gq = +b.dataset.k; S.gqUser = true; setQuality(S.gq); }
   if (a === 'reset') { panelRender = () => `<div class="reb"><p>Willst du wirklich alles löschen?</p><button class="btn big red" data-act="reset2">Ja, alles löschen</button><button class="btn big sec" data-act="resetno">Abbrechen</button></div>`; }
   if (a === 'resetno') { openHelp(); return; }
   if (a === 'reset2') { S = fresh(); P.x = S.pos[0]; P.z = S.pos[1]; loadWorld(); closePanel(); save(); toast('Neues Spiel gestartet.'); return; }
@@ -476,7 +556,12 @@ function physics(dt) {
   if (keys.KeyD || keys.ArrowRight) s += 1;
   let mx = 0, mz = 0;
   const sp = 7.5;
-  if (f || s) {
+  if (joy.on && Math.hypot(joy.x, joy.y) > 0.12) {
+    P.path = null; P.act = null; marker.visible = false;
+    const m = Math.hypot(joy.x, joy.y), v = sp * Math.min(1, 0.35 + m * 0.75);
+    mx = joy.x / m * v; mz = joy.y / m * v;
+    if (panel) closePanel();
+  } else if (f || s) {
     P.path = null; P.act = null; marker.visible = false;
     const l = Math.hypot(f, s); mx = s / l * sp; mz = -f / l * sp;
     if (panel) closePanel();
@@ -568,10 +653,15 @@ function worldStep(dt) {
     });
     if (desks.some(d => d.pc.getWorldPosition(new THREE.Vector3()).distanceTo(camera.position) < 30)) sfx.coin();
   }
+  // Schilder über PCs nur in der Nähe (außer wenn neue Teile warten)
+  desks.forEach((d, i) => {
+    const near = Math.hypot(P.x - Wd.DESK_POS[i][0], P.z - Wd.DESK_POS[i][1]) < 9.5;
+    d.lbl.visible = d.up || near || panel === 'desk';
+  });
   // Kauf-Felder
   pads.forEach(p => { p.icon.rotation.y += dt * 1.6; p.icon.position.y = 1.7 + Math.sin(T * 3) * 0.15; p.topMat.emissiveIntensity = 0.7 + Math.sin(T * 4) * 0.3; });
   // Zielpfeil
-  const q = QUESTS[S.quest], at = q?.at?.();
+  const goal = nextGoal(), at = goal.at;
   arrow.visible = ring.visible = !!at && !panel;
   if (at) { arrow.position.set(at[0], 3.6 + Math.sin(T * 4) * 0.35, at[1]); arrow.rotation.y = T * 2; ring.position.set(at[0], 0.25, at[1]); ring.scale.setScalar(1 + Math.sin(T * 4) * 0.08); }
   if (marker.visible) { marker.scale.setScalar(Math.max(1, marker.scale.x - dt * 3)); }
@@ -601,13 +691,42 @@ function worldStep(dt) {
 }
 let padLock = null;
 
+/* ---------- Pfeil am Bildschirmrand, wenn das Ziel nicht zu sehen ist ---------- */
+const ev = new THREE.Vector3();
+function edgeArrow() {
+  const el = $('edge'), at = nextGoal().at;
+  if (!at || panel) { el.hidden = true; return; }
+  ev.set(at[0], 1.2, at[1]).project(camera);
+  const behind = ev.z > 1;
+  let x = ev.x, y = ev.y;
+  if (behind) { x = -x; y = -y; }
+  if (!behind && Math.abs(x) < 0.85 && Math.abs(y) < 0.8) { el.hidden = true; return; }
+  const m = Math.max(Math.abs(x) / 0.86, Math.abs(y) / 0.78), sx = x / m, sy = y / m;
+  el.hidden = false;
+  const px = (sx + 1) / 2 * innerWidth, py = (1 - sy) / 2 * innerHeight;
+  el.style.transform = `translate(${px}px,${py}px) rotate(${Math.atan2(-sy, sx)}rad)`;
+}
+
 /* ---------- Schleife ---------- */
 let last = performance.now(), uiT = 0, saveT = 0, qT = 0;
+// Automatische Grafik: wird es ruckelig, geht die Qualität runter; läuft es flüssig, einmal hoch
+const perf = { t: 0, n: 0, up: false, down: false };
+function autoQuality(raw) {
+  if (S.gqUser || document.hidden) return;
+  perf.t += raw; perf.n++;
+  if (perf.t < 3) return;
+  const fps = perf.n / perf.t; perf.t = 0; perf.n = 0;
+  if (fps < 30 && quality.level > 0) { perf.down = true; S.gq = quality.level - 1; setQuality(S.gq); }
+  else if (fps > 57 && !perf.down && !perf.up && quality.level < 2) { perf.up = true; S.gq = quality.level + 1; setQuality(S.gq); }
+}
 function tick(now) {
-  const dt = Math.min((now - last) / 1000, 0.05); last = now;
+  const raw = Math.min((now - last) / 1000, 0.5);
+  const dt = Math.min(raw, 0.05); last = now;
+  autoQuality(raw);
   earn(income() * dt);
   physics(dt); cameraStep(dt); worldStep(dt); updateFx(dt);
-  uiT += dt; if (uiT > 0.2) { uiT = 0; drawTop(); findNear(); padLook(); if (panel === 'shop') { const k = PARTS.map(p => +(S.money >= p.price)).join(''); if (k !== shopKey) { shopKey = k; redraw(); } } }
+  edgeArrow();
+  uiT += dt; if (uiT > 0.2) { uiT = 0; drawTop(); findNear(); padLook(); desks.forEach((_, i) => deskLabel(i)); if (panel === 'shop') { const k = PARTS.map(p => +(S.money >= p.price)).join(''); if (k !== shopKey) { shopKey = k; redraw(); } } }
   qT += dt; if (qT > 1) { qT = 0; checkQuest(); }
   saveT += dt; if (saveT > 5) { saveT = 0; save(); }
   scaleLabels(); render();
@@ -640,7 +759,8 @@ function start(data) {
   loadWorld();
   const away = Math.min((Date.now() - (S.last || Date.now())) / 1000, 7200);
   if (src && away > 60) { const v = income() * away * 0.5; if (v >= 1) { earn(v); setTimeout(() => toast(`Willkommen zurück! Deine PCs haben ${eur(v)} verdient.`, 'good'), 900); } }
-  if (!src) setTimeout(() => toast('Tipp irgendwohin, um zu laufen!', 'good'), 2200);
+  if (!S.flags.joy) $('hintJoy').hidden = false;
+  setTimeout(() => $('hintJoy').hidden = true, 12000);
   checkQuest();
   $('loading').classList.add('gone'); setTimeout(() => $('loading').hidden = true, 700);
   document.fonts?.ready.then(redrawLabels);

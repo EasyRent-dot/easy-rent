@@ -44,7 +44,25 @@ h2,h3{font-family:"Lilita One",sans-serif;font-weight:400;margin:0;line-height:1
 .ibtn{width:48px;height:48px;border-radius:16px;background:#fff;display:grid;place-items:center;box-shadow:0 5px 0 #0000002a}
 .ibtn svg{width:26px;height:26px}
 .ibtn.off{opacity:.5}
-#quest{position:fixed;left:12px;top:78px;width:min(320px,calc(100vw - 24px));padding:12px 14px 14px;z-index:9}
+#bFs .ex{display:none}#bFs.on .en{display:none}#bFs.on .ex{display:block}
+#quest{position:fixed;left:12px;top:78px;width:min(320px,calc(100vw - 24px));padding:12px 14px 14px;z-index:9;cursor:pointer;text-align:left;transition:transform .15s}
+#quest:hover{transform:translateY(-2px)}#quest:active{transform:translateY(3px)}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.qgo{background:var(--gold);color:#4a3000;font:400 15px "Lilita One";padding:3px 10px;border-radius:10px;box-shadow:0 3px 0 var(--gold2);flex:none;animation:qg 1.6s ease-in-out infinite}
+@keyframes qg{50%{transform:scale(1.08)}}
+/* Joystick, Sprung, Randpfeil, Hinweis */
+#joy{position:fixed;left:0;top:0;width:0;height:0;z-index:8;pointer-events:none}
+#joy::before{content:"";position:absolute;left:-56px;top:-56px;width:112px;height:112px;border-radius:50%;background:#ffffff38;border:3px solid #ffffffb0;box-shadow:0 6px 24px #0003}
+#knob{position:absolute;left:-28px;top:-28px;width:56px;height:56px;border-radius:50%;background:#fff;box-shadow:0 4px 0 #0000002a,0 6px 16px #0003}
+#jump{position:fixed;right:14px;bottom:16px;z-index:9;width:76px;height:76px;border-radius:50%;background:#fff;box-shadow:0 6px 0 #0000002a,0 10px 30px #0d2a6a33;display:none;place-items:center;touch-action:none}
+#jump svg{width:40px;height:40px}
+#jump:active{transform:translateY(4px);box-shadow:0 2px 0 #0000002a}
+#edge{position:fixed;left:0;top:0;z-index:8;pointer-events:none;width:0;height:0}
+#edge::before{content:"";position:absolute;left:-30px;top:-20px;width:0;height:0;border-left:34px solid var(--gold);border-top:20px solid transparent;border-bottom:20px solid transparent;filter:drop-shadow(0 3px 0 var(--gold2)) drop-shadow(0 4px 10px #0004);animation:eb .9s ease-in-out infinite}
+@keyframes eb{50%{translate:-8px 0}}
+#hintJoy{position:fixed;left:50%;bottom:150px;transform:translate(-50%,0);z-index:8;background:#14203dd9;color:#fff;border-radius:18px;padding:10px 18px;font-size:16px;text-align:center;pointer-events:none;white-space:nowrap;animation:hj 2.4s ease-in-out infinite}
+#hintJoy b{color:var(--gold)}
+@keyframes hj{50%{transform:translate(-50%,-8px)}}
 #quest small{color:var(--blue);font-size:13px}
 #qtext{margin:3px 0 8px;font-size:16px;line-height:1.25}
 .qb{height:8px;border-radius:4px;background:#e8edf7;overflow:hidden}
@@ -142,6 +160,26 @@ h2,h3{font-family:"Lilita One",sans-serif;font-weight:400;margin:0;line-height:1
   #near{bottom:118px}
   #toasts{top:120px}
 }
+@media(pointer:coarse){
+  .zoom{display:none}
+  #jump{display:grid}
+  #quest{width:calc(100vw - 112px)}
+  #hintJoy{white-space:normal;width:min(300px,86vw)}
+}
+@media(pointer:coarse) and (min-width:761px){#quest{width:min(320px,calc(100vw - 24px))}}
+@media(max-height:520px) and (orientation:landscape){
+  #top{top:8px;left:8px;right:8px}
+  #quest{top:auto;bottom:10px;left:10px;width:min(300px,40vw);padding:8px 12px 10px}
+  #qtext{font-size:14px;margin-bottom:5px}
+  #near{bottom:20px}
+  #bag{bottom:auto;top:66px;left:auto;right:10px;transform:none}#bag>span{display:none}
+  #rank{display:none}
+  #panel{top:8px;bottom:8px;right:8px;width:min(400px,48vw)}
+  body.open .ibtns{right:calc(min(400px,48vw) + 16px)}
+  body.open #cash{left:8px;transform:none}
+  body.open #quest,body.open #near,body.open #jump{display:none!important}
+}
+body.open #jump{display:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -157,10 +195,15 @@ h2,h3{font-family:"Lilita One",sans-serif;font-weight:400;margin:0;line-height:1
   </div>
   <div class="ibtns">
     <button class="ibtn" id="bSnd" aria-label="Ton an oder aus"><svg viewBox="0 0 24 24" fill="#14203d"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#14203d" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
+    <button class="ibtn" id="bFs" aria-label="Vollbild"><svg class="en" viewBox="0 0 24 24" fill="none" stroke="#14203d" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="ex" viewBox="0 0 24 24" fill="none" stroke="#14203d" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
     <button class="ibtn" id="bHelp" aria-label="Hilfe und Einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#2f6fe8"/><text x="12" y="17" text-anchor="middle" font-family="Lilita One,sans-serif" font-size="14" fill="#fff">?</text></svg></button>
   </div>
 </div>
-<div class="pill" id="quest"><small id="qnum">Aufgabe 1</small><p id="qtext"></p><div class="qb"><div id="qbar"></div></div></div>
+<button class="pill" id="quest" aria-label="Zum nächsten Ziel laufen"><span class="qhead"><small id="qnum">Aufgabe 1</small><span class="qgo">Los ➜</span></span><p id="qtext"></p><span class="qb" style="display:block"><span id="qbar" style="display:block"></span></span></button>
+<div id="joy" hidden><div id="knob"></div></div>
+<div id="edge" hidden></div>
+<button id="jump" aria-label="Springen"><svg viewBox="0 0 24 24" fill="none" stroke="#2f6fe8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 11l6-6 6 6"/></svg></button>
+<div id="hintJoy" hidden></div>
 <button id="near" hidden></button>
 <div class="pill" id="bag" hidden><span>Rucksack</span><div id="bagItems"></div></div>
 <div class="zoom"><button id="zin" aria-label="Näher heran">+</button><button id="zout" aria-label="Weiter weg">−</button></div>
@@ -174,6 +217,7 @@ h2,h3{font-family:"Lilita One",sans-serif;font-weight:400;margin:0;line-height:1
 <script>
 addEventListener('error', () => { const l = document.getElementById('loading'); if (l && !l.classList.contains('gone')) l.querySelector('p').textContent = 'Fehler beim Laden. Bitte lade die Seite neu.'; });
 </script>
+<script>document.getElementById('hintJoy').innerHTML = matchMedia('(pointer:coarse)').matches ? '<b>Ziehen</b> zum Laufen · <b>Tippen</b> zum Hinlaufen' : '<b>WASD</b> zum Laufen · <b>Klicken</b> zum Hinlaufen';</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

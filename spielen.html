@@ -54,10 +54,49 @@ if (!s) {
     </section>
     ${andere.length ? `<div class="more"><div class="sec"><h2>Mehr Spiele</h2></div><div class="grid">${andere.map(karte).join('')}</div></div>` : ''}`;
 
-  const game = $('#game'), loader = $('#loader');
-  const fertig = () => loader.classList.add('gone');
+  const game = $('#game'), loader = $('#loader'), stage = $('#stage');
+  // Handy: nach dem Laden ein großer Spielen-Knopf, der gleich ins Vollbild geht
+  const touch = matchMedia('(pointer:coarse)').matches;
+  let geladen = false;
+  const fertig = () => {
+    if (geladen) return; geladen = true;
+    if (!touch) { loader.classList.add('gone'); return; }
+    loader.querySelector('.spin').outerHTML = `<button class="btn" id="go">${ICON.play}Spielen</button><span class="hint">Startet im Vollbild</span>`;
+    $('#go').onclick = () => { loader.classList.add('gone'); vollbild(true); };
+  };
   game.addEventListener('load', () => setTimeout(fertig, 300));
   setTimeout(fertig, 8000);
+
+  // Vollbild: echtes Vollbild, sonst (z. B. iPhone) füllt das Spiel einfach den ganzen Bildschirm
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const istVoll = () => !!fsEl() || document.body.classList.contains('immersive');
+  function melden() {
+    const an = istVoll();
+    $('#bFull').classList.toggle('on', an);
+    try { game.contentWindow.postMessage({ zz: 'vollbild-status', an }, '*'); } catch {}
+  }
+  function pseudo(an) {
+    if (an === document.body.classList.contains('immersive')) return;
+    document.body.classList.toggle('immersive', an);
+    if (an) history.pushState({ voll: 1 }, '');
+    else if (history.state && history.state.voll) history.back();
+    melden();
+  }
+  function vollbild(an) {
+    if (an) {
+      const rq = stage.requestFullscreen || stage.webkitRequestFullscreen;
+      if (!rq) return pseudo(true);
+      try { const r = rq.call(stage, { navigationUI: 'hide' }); if (r && r.catch) r.catch(() => pseudo(true)); } catch { pseudo(true); }
+    } else {
+      if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      pseudo(false);
+    }
+  }
+  document.addEventListener('fullscreenchange', melden);
+  document.addEventListener('webkitfullscreenchange', melden);
+  addEventListener('popstate', () => { if (document.body.classList.contains('immersive')) { document.body.classList.remove('immersive'); melden(); } });
+  addEventListener('message', e => { if (e.source === game.contentWindow && e.data && e.data.zz === 'vollbild') vollbild(e.data.an ?? !istVoll()); });
+  game.addEventListener('load', melden);
 
   const favBtn = $('#bFav');
   const favZeigen = () => favBtn.classList.toggle('on', istFav(s.id));
@@ -67,14 +106,7 @@ if (!s) {
 
   $('#bReload').onclick = () => { loader.classList.remove('gone'); game.src = src };
 
-  // Vollbild; wo das nicht geht (z. B. iPhone), das Spiel direkt öffnen
-  $('#bFull').onclick = () => {
-    const st = $('#stage');
-    if (document.fullscreenElement) return document.exitFullscreen();
-    if (st.requestFullscreen) st.requestFullscreen().catch(() => location.href = src);
-    else if (st.webkitRequestFullscreen) st.webkitRequestFullscreen();
-    else location.href = src;
-  };
+  $('#bFull').onclick = () => vollbild(!istVoll());
   // Tastatur gleich ans Spiel geben
   game.addEventListener('load', () => { try { game.contentWindow.focus() } catch {} });
 }
