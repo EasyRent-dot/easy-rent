@@ -2,460 +2,150 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>PC Imperium</title>
-<meta name="claude:search" content="PC Imperium ist ein Tycoon- und Idle-Spiel: Man baut PCs per Klick, kauft Fließbänder für Office-PCs bis Quantencomputer und baut so ein Computer-Imperium auf. Dazu gibt es Upgrades, ein eigenes Gaming-Setup, goldene PCs, Erfolge und einen Neustart mit Imperium-Sternen. Die Fabrikhalle zeigt Maschinen, Förderbänder und Kartons in hellen Farben, ähnlich wie Fabrik-Tycoons aus Roblox oder Clicker-Spiele.">
+<meta name="claude:search" content="PC Imperium ist ein 3D-Tycoon-Spiel im Blockfiguren-Stil: Man läuft mit einer Spielfigur herum, kauft im PC-Teile-Laden Gehäuse, Prozessoren, Grafikkarten und mehr, baut daraus an Schreibtischen eigene PCs und rüstet sie auf. Die PCs verdienen Geld, das man am Geldsammler abholt; grüne Kauf-Felder schalten neue Schreibtische und Studio-Upgrades frei, und Kundenaufträge bringen Extra-Geld. Ähnlich wie PC-Bau- und Tycoon-Spiele auf Roblox, mit Tastatur, Maus oder Touch-Joystick spielbar.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#e7e2d8,#171c27);--floor:light-dark(#d9d3c6,#1f2533);--card:light-dark(#fbf9f4,#262d3d);
---ink:light-dark(#15233f,#eef1f7);--mut:light-dark(#5b6478,#a3acc0);--line:light-dark(#cfc7b6,#384157);
---blue:light-dark(#1f5bd8,#1a4bb5);--go:#4cc93a;--go2:#36a827;--gold:#ffc21a;--belt:#2d323c}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--ink:#15233f;--pan:#ffffff;--mut:#5b6478;--line:#e3e7ef;--blue:#1f5bd8;--go:#4cc93a;--go2:#36a827;--gold:#ffc21a;--red:#e2443a}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fd3ff;font:16px/1.4 Nunito,system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-h1,h2,h3,.big{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;letter-spacing:.3px;line-height:1.05;margin:0}
-svg{display:block}
+h2,h3,.big{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;margin:0;line-height:1.1}
+[hidden]{display:none!important}
 
-header{background:var(--blue);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;position:sticky;top:0;z-index:20;box-shadow:0 3px 0 #0003}
-header h1{font-size:30px;display:flex;align-items:center;gap:8px}
-header h1 svg{width:36px;height:36px}
-.stats{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;margin-left:auto}
-.money{font-family:"Lilita One";font-size:32px;color:#fff}
-.ips{font-weight:800;color:#cfe0ff}
-.stars{font-weight:800;color:var(--gold)}
-.hbtn{background:#ffffff22;border-radius:10px;padding:8px 12px;font-weight:800;min-height:44px}
-.hbtn:hover{background:#ffffff38}
-.hype{background:var(--gold);color:#3a2a00;border-radius:999px;padding:4px 12px;font-weight:800;animation:pulse 1s infinite alternate}
-@keyframes pulse{to{transform:scale(1.06)}}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--blue);color:#fff;font:34px "Lilita One",sans-serif;z-index:100;text-align:center;padding:20px}
 
-main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;padding:16px;max-width:1400px;margin:0 auto}
-@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:10px}}
+/* HUD */
+#top{position:fixed;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:flex-start;pointer-events:none;z-index:10;flex-wrap:wrap}
+#top>*{pointer-events:auto}
+.chip{background:rgba(16,24,42,.78);color:#fff;border-radius:14px;padding:6px 14px;backdrop-filter:blur(4px)}
+.brand{min-height:44px;display:grid;place-items:center;font:24px "Lilita One";color:#fff;background:var(--blue);box-shadow:0 4px 0 #123a91}
+.cash{margin-left:auto;text-align:right}
+#money{font:30px "Lilita One";color:#7dff6b;display:block;line-height:1.05}
+#inc{font-weight:800;font-size:14px;color:#cfe0ff}
+#rank{font-weight:800;color:var(--gold);min-height:44px;display:grid;place-items:center}
+.tb{background:rgba(16,24,42,.78);color:#fff;border-radius:12px;padding:0 12px;min-height:44px;font-weight:800}
+.tb:hover{background:rgba(16,24,42,.92)}
+#quest{position:fixed;left:10px;top:74px;width:min(330px,calc(100vw - 20px));background:rgba(255,255,255,.94);border-radius:16px;padding:10px 14px;z-index:9;box-shadow:0 4px 0 #0002}
+#quest small{font-weight:800;color:var(--blue);font-size:13px}
+#qtext{margin:2px 0 0;font-weight:800;font-size:15px}
+#prompt{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:rgba(16,24,42,.85);color:#fff;font-weight:800;border-radius:14px;padding:10px 18px;z-index:9;white-space:nowrap}
+kbd{display:inline-block;background:var(--gold);color:#3a2a00;border-radius:7px;padding:0 8px;margin-right:6px;font:18px "Lilita One";box-shadow:0 3px 0 #c79300}
+#toasts{position:fixed;left:50%;top:84px;transform:translateX(-50%);display:grid;gap:6px;z-index:30;width:min(92vw,440px);pointer-events:none}
+.toast{background:rgba(16,24,42,.9);color:#fff;border-radius:14px;padding:9px 14px;font-weight:800;text-align:center;animation:tin .25s ease-out}
+.toast.good{background:var(--go2)}.toast.bad{background:var(--red)}
+@keyframes tin{from{transform:translateY(-14px);opacity:0}}
+.float{position:fixed;transform:translate(-50%,-50%);font:30px "Lilita One";color:#7dff6b;text-shadow:0 3px 0 #145a0c,0 0 12px #0008;pointer-events:none;z-index:20;animation:fl 1.2s ease-out forwards}
+@keyframes fl{to{transform:translate(-50%,-150%);opacity:0}}
+.zoom{position:fixed;right:12px;bottom:130px;display:grid;gap:8px;z-index:9}
+.zoom button{width:46px;height:46px;border-radius:12px;background:rgba(16,24,42,.7);color:#fff;font:24px "Lilita One"}
+#joy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(255,255,255,.22);border:3px solid rgba(255,255,255,.5);z-index:8;pointer-events:none}
+#knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.8)}
+#bJump,#bUse{position:fixed;z-index:9;border-radius:50%;font-weight:800;color:#fff}
+#bJump{right:20px;bottom:24px;width:84px;height:84px;background:rgba(16,24,42,.7);display:none}
+#bUse{right:112px;bottom:30px;min-width:96px;max-width:112px;height:72px;border-radius:20px;background:var(--gold);color:#3a2a00;box-shadow:0 5px 0 #c79300;padding:0 12px;display:none}
+@media (pointer:coarse){#bJump{display:block}#bUse:not([hidden]){display:block}#prompt{display:none}.zoom{bottom:130px}}
+@media(max-width:640px){.brand{display:none}#money{font-size:24px}#quest{top:auto;bottom:10px;left:10px;width:calc(100vw - 236px);min-width:140px;padding:8px 10px}#qtext{font-size:13px}#rank{display:none}}
 
-#factory{position:relative;background:var(--floor);border-radius:18px;padding:14px;
-background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:48px 48px;overflow:hidden}
-.station{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--card);border-radius:16px;padding:12px 14px;box-shadow:0 4px 0 #0002}
-#build{width:132px;height:132px;border-radius:24px;background:var(--go);box-shadow:0 7px 0 var(--go2);display:grid;place-items:center;color:#fff;transition:transform .06s}
-#build:active{transform:translateY(5px);box-shadow:0 2px 0 var(--go2)}
-#build svg{width:92px;height:92px}
-.station h2{font-size:28px}
-.station p{margin:4px 0 0;color:var(--mut)}
-#clickVal{font-family:"Lilita One";font-size:24px;color:var(--go2)}
-#miniSetup{width:150px;cursor:pointer;border-radius:12px;background:light-dark(#e9eefb,#1c2333);padding:6px}
-#miniSetup small{display:block;text-align:center;font-weight:800;font-size:13px;color:var(--mut)}
-@media(max-width:600px){.station{grid-template-columns:auto minmax(0,1fr)}#miniSetup{display:none}#build{width:104px;height:104px}#build svg{width:72px;height:72px}.station h2{font-size:23px}}
-
-.amt{display:flex;gap:6px;align-items:center;margin:14px 0 10px;flex-wrap:wrap;font-weight:800}
-.amt button{background:var(--card);border-radius:10px;padding:6px 14px;min-height:40px;font-weight:800;box-shadow:0 3px 0 #0002}
-.amt button.on{background:var(--ink);color:var(--bg)}
-
-.row{display:grid;grid-template-columns:78px minmax(0,1fr) 150px;gap:12px;align-items:center;background:var(--card);border-radius:16px;padding:10px 12px;margin-bottom:10px;box-shadow:0 4px 0 #0002}
-.mach{position:relative;width:78px;height:78px;border-radius:14px;background:light-dark(#eef0f4,#1b2130);display:grid;place-items:center}
-.mach svg{width:62px;height:62px}
-.mach .lv{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-weight:800;font-size:13px;border-radius:999px;padding:0 8px;white-space:nowrap}
-.mid .t{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
-.mid h3{font-size:21px}
-.mid .per{font-weight:800;color:var(--go2);font-size:15px}
-.belt{position:relative;height:34px;margin:6px 0 4px;border-radius:8px;background:var(--belt);overflow:hidden}
-.belt::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#ffffff14 0 10px,transparent 10px 22px);animation:roll .7s linear infinite}
-@keyframes roll{to{background-position:22px 0}}
-.prog{position:absolute;left:0;bottom:0;height:4px;background:var(--gold);width:0}
-.box{position:absolute;top:6px;width:22px;height:20px;border-radius:3px;background:#c99a5b;box-shadow:inset 0 -4px 0 #0002}
-.box::after{content:"";position:absolute;left:0;right:0;top:7px;height:4px;background:var(--c)}
-.sell{position:absolute;right:0;top:0;bottom:0;width:34px;background:#ffffff18;display:grid;place-items:center}
-.sell svg{width:24px;height:24px}
-.info{font-size:13px;color:var(--mut);font-weight:700}
-.buy{background:var(--go);color:#fff;border-radius:14px;padding:8px 10px;min-height:58px;box-shadow:0 5px 0 var(--go2);font-weight:800;line-height:1.2;text-align:center}
-.buy b{display:block;font-family:"Lilita One";font-weight:400;font-size:19px}
-.buy:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 var(--go2)}
-.buy:disabled,.pbtn:disabled{background:light-dark(#b9bdc6,#3d4456);box-shadow:0 5px 0 light-dark(#9ba0ab,#2c3242);color:light-dark(#f4f5f7,#8b93a6);cursor:default}
-@media(max-width:600px){.row{grid-template-columns:62px minmax(0,1fr);}.mach{width:62px;height:62px}.mach svg{width:48px;height:48px}.row .buy{grid-column:1/-1;min-height:48px}.buy b{display:inline;margin-left:6px}}
-
-.locked{display:flex;gap:14px;align-items:center;border:3px dashed var(--line);border-radius:16px;padding:12px;margin-bottom:10px;background:light-dark(#ffffff55,#ffffff08)}
-.locked .mach{opacity:.55;filter:grayscale(1)}
-.locked div{flex:1}
-.locked h3{font-size:20px}
-.locked p{margin:2px 0 0;color:var(--mut);font-size:14px;font-weight:700}
-.locked .buy{min-width:150px}
-@media(max-width:600px){.locked{flex-wrap:wrap}.locked .mach{width:62px;height:62px}.locked .buy{flex-basis:100%;min-height:48px}}
-.tease{text-align:center;color:var(--mut);font-weight:800;padding:10px}
-
-#golden{position:absolute;width:76px;height:76px;z-index:5;animation:float 1.2s ease-in-out infinite alternate;filter:drop-shadow(0 0 12px #ffc21a)}
-#golden svg{width:100%;height:100%}
-@keyframes float{to{transform:translateY(-10px) rotate(6deg)}}
-
-aside{background:var(--card);border-radius:18px;padding:12px;align-self:start;position:sticky;top:84px;box-shadow:0 4px 0 #0002;max-height:calc(100vh - 100px);overflow:auto}
-@media(max-width:900px){aside{position:static;max-height:none}}
-.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:light-dark(#ebe7de,#1c2232);border-radius:12px;padding:4px;margin-bottom:12px}
-.tabs button{border-radius:9px;padding:8px 2px;font-weight:800;font-size:14px;min-height:44px;position:relative}
-.tabs button.on{background:var(--blue);color:#fff}
-.dot{position:absolute;top:5px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--go)}
-.panel h2{font-size:24px;margin-bottom:4px}
-.panel>p{color:var(--mut);margin:0 0 12px;font-size:15px}
-.up{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
-.up .ic{width:44px;height:44px;border-radius:10px;background:light-dark(#eef0f4,#1b2130);display:grid;place-items:center}
-.up .ic svg{width:34px;height:34px}
-.up b{display:block}
-.up span{font-size:13px;color:var(--mut);font-weight:700}
-.pbtn{background:var(--go);color:#fff;border-radius:12px;padding:8px 12px;font-weight:800;box-shadow:0 4px 0 var(--go2);min-height:44px;white-space:nowrap}
-.pbtn.red{background:#e2443a;box-shadow:0 4px 0 #a8281f}
-.pbtn.gold{background:var(--gold);color:#3a2a00;box-shadow:0 4px 0 #c79300}
-.done{font-size:14px;color:var(--mut);font-weight:700;padding-top:10px;border-top:1px solid var(--line)}
-.setupBig{background:light-dark(#e9eefb,#1c2333);border-radius:14px;padding:10px}
-.next{margin-top:12px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.tiers{display:flex;gap:4px;margin:10px 0}
-.tiers i{flex:1;height:8px;border-radius:4px;background:var(--line)}
-.tiers i.on{background:var(--go)}
-.bigstat{font-family:"Lilita One";font-size:44px;color:var(--gold);line-height:1}
-.ach{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.ach div{border-radius:12px;padding:8px 10px;background:light-dark(#efede7,#1c2232);font-size:13px;font-weight:700;color:var(--mut)}
-.ach div.got{background:light-dark(#dff5d6,#1f3a26);color:var(--ink)}
-.ach b{display:block;font-size:14px;color:var(--ink)}
-.set{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
-
-#toasts{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:grid;gap:8px;z-index:50;width:min(92vw,420px)}
-.toast{background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 14px;font-weight:800;box-shadow:0 6px 20px #0004;animation:tin .25s ease-out}
-@keyframes tin{from{transform:translateY(20px);opacity:0}}
-.pop{position:absolute;pointer-events:none;font-family:"Lilita One";color:var(--go2);font-size:18px;z-index:6;animation:up 1s ease-out forwards;white-space:nowrap;text-shadow:0 2px 0 #fff8}
-@keyframes up{to{transform:translateY(-38px);opacity:0}}
-#modal{position:fixed;inset:0;background:#0008;display:grid;place-items:center;z-index:60;padding:16px}
-#modal[hidden]{display:none}
-#modal>div{background:var(--card);border-radius:18px;padding:20px;max-width:420px;width:100%;text-align:center;box-shadow:0 10px 0 #0003}
-#modal h2{font-size:28px;margin-bottom:8px}
-#modal .btns{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Fenster */
+#modal{position:fixed;inset:0;background:rgba(8,14,30,.55);display:grid;place-items:center;z-index:50;padding:12px}
+.win{background:var(--pan);border-radius:22px;width:min(860px,100%);max-height:calc(100vh - 24px);display:flex;flex-direction:column;box-shadow:0 10px 0 #0003;overflow:hidden}
+.win>header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--blue);color:#fff}
+.win>header h2{font-size:28px}
+#mClose{background:#ffffff26;border-radius:12px;padding:0 14px;min-height:44px;font-weight:800}
+#mBody{padding:14px 16px 18px;overflow:auto}
+.btn{background:var(--go);color:#fff;border-radius:12px;padding:8px 14px;min-height:44px;font-weight:800;box-shadow:0 4px 0 var(--go2);white-space:nowrap}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--go2)}
+.btn:disabled{background:#c3c8d2;box-shadow:0 4px 0 #a5abb7;color:#f4f5f7;cursor:default}
+.btn.sec{background:#eef1f7;color:var(--ink);box-shadow:0 4px 0 #cdd3df}
+.btn.gold{background:var(--gold);color:#3a2a00;box-shadow:0 4px 0 #c79300}
+.btn.red{background:var(--red);box-shadow:0 4px 0 #a8281f;margin-top:14px}
+.btn.wide{width:100%;margin-bottom:8px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
+.tab{display:flex;align-items:center;gap:6px;background:#eef1f7;border-radius:12px;padding:6px 12px;min-height:44px;font-weight:800;flex:none}
+.tab.on{background:var(--ink);color:#fff}
+.tab .ico{width:26px;height:26px}
+.ico{width:40px;height:40px;border-radius:10px;background:#1b2234;display:grid;place-items:center;flex:none}
+.ico svg{width:72%;height:72%}
+.item{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.item .nm{flex:1;display:flex;flex-direction:column}
+.item.locked{opacity:.55}
+.item.cur{background:#f3f7ff;border-radius:12px;padding:10px;border:0;margin-bottom:6px}
+.rar{font-weight:800;font-size:13px;filter:brightness(.8)}
+.st{font-size:13px;color:var(--mut);font-weight:700}
+.st em{color:var(--red);font-style:normal}
+.own{font-weight:800;color:var(--mut);font-size:14px}
+.hint{color:var(--mut);font-weight:700;font-size:14px;margin:4px 0 8px}
+.empty{color:var(--mut);font-weight:700;padding:12px 0}
+.starter{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff6d6;border-radius:14px;padding:10px 12px;margin-bottom:8px;flex-wrap:wrap}
+.starter b{display:block;font:20px "Lilita One"}
+.starter span{font-size:14px;font-weight:700;color:var(--mut)}
+.build{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:16px}
+.slots{display:grid;gap:6px;align-content:start}
+.slot{display:flex;align-items:center;gap:10px;text-align:left;background:#f3f5f9;border-radius:12px;padding:6px 8px;border:2px solid transparent}
+.slot .ico{width:34px;height:34px}
+.slot .nm{display:flex;flex-direction:column;font-size:13px;font-weight:700;color:var(--mut)}
+.slot .nm b{color:var(--ink);font-size:15px}
+.slot.on{border-color:var(--blue);background:#eaf0ff}
+.slot.miss .nm span{color:var(--red)}
+.pick h3{font-size:24px;margin-bottom:8px}
+.sub{font-weight:800;margin:10px 0 0}
+.pcstats{margin-top:14px;border-radius:16px;padding:12px 14px;background:#f3f5f9}
+.pcstats.good{background:#e3f7dd}.pcstats.warn{background:#fff0d6}.pcstats.bad{background:#fde7e5}
+.status{font-weight:800;margin-bottom:8px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.grid4 span{display:block;font-size:13px;font-weight:700;color:var(--mut)}
+.grid4 b{font:24px "Lilita One"}
+.bar{display:block;height:12px;border-radius:6px;background:#0001;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;border-radius:6px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.orders{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.order{background:#fff7d1;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:4px;box-shadow:0 4px 0 #e6d48d}
+.order:nth-child(2){background:#dff1ff;box-shadow:0 4px 0 #a9d2f2}.order:nth-child(3){background:#ffe0ee;box-shadow:0 4px 0 #f0b0cc}
+.order>b{font:24px "Lilita One"}
+.kind{font-weight:800;color:var(--mut)}
+.order ul{margin:4px 0;padding-left:18px;font-weight:700}
+.reward{font:28px "Lilita One";color:var(--go2)}
+.fit{font-size:13px;font-weight:800;color:var(--mut)}.fit.y{color:var(--go2)}
+.statsline{margin-top:12px;font-weight:700;color:var(--mut)}
+.reb{text-align:center}.bigstar{font:64px "Lilita One";color:var(--gold);text-shadow:0 4px 0 #c79300}.gain{font-weight:800}.reb .acts{justify-content:center}
+.help p{margin:6px 0}.help h3{font-size:22px;margin-top:14px}
+@media(max-width:700px){.build{grid-template-columns:minmax(0,1fr)}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.orders{grid-template-columns:minmax(0,1fr)}.win>header h2{font-size:22px}.item{flex-wrap:wrap}.item .nm{min-width:150px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
-<header>
-  <h1><svg viewBox="0 0 64 64"><rect x="6" y="8" width="52" height="34" rx="5" fill="#fff"/><rect x="11" y="13" width="42" height="24" rx="2" fill="#ffc21a"/><path d="M18 31l7-9 6 6 5-4 8 7z" fill="#1f5bd8"/><rect x="28" y="42" width="8" height="8" fill="#fff"/><rect x="18" y="50" width="28" height="5" rx="2" fill="#fff"/></svg>PC Imperium</h1>
-  <span id="hype" class="hype" hidden></span>
-  <div class="stats">
-    <span class="money" id="money">0 €</span>
-    <span class="ips" id="ips">0 € / Sek.</span>
-    <span class="stars" id="starsH"></span>
-    <button class="hbtn" id="snd" aria-label="Ton an/aus">Ton: an</button>
-  </div>
-</header>
+<div id="loading">PC Imperium lädt …</div>
+<canvas id="c" tabindex="0"></canvas>
 
-<main>
-  <section id="factory">
-    <div class="station">
-      <button id="build" aria-label="PC bauen"></button>
-      <div>
-        <h2>PC zusammenbauen</h2>
-        <p>Klicke, um selbst einen PC zu schrauben und zu verkaufen.</p>
-        <div id="clickVal">+1 €</div>
-      </div>
-      <div id="miniSetup" title="Mein Setup"></div>
-    </div>
-    <div class="amt" id="amt">Kaufmenge:
-      <button data-a="1" class="on">x1</button><button data-a="10">x10</button><button data-a="100">x100</button><button data-a="max">Max</button>
-    </div>
-    <div id="lines"></div>
-    <div id="golden" hidden role="button" tabindex="0" aria-label="Goldener PC"></div>
-  </section>
-
-  <aside>
-    <div class="tabs" id="tabs">
-      <button data-t="up" class="on">Upgrades</button>
-      <button data-t="setup">Mein PC</button>
-      <button data-t="reb">Neustart</button>
-      <button data-t="ach">Erfolge</button>
-    </div>
-    <div class="panel" id="panel"></div>
-  </aside>
-</main>
-
+<div id="top">
+  <div class="chip brand">PC Imperium</div>
+  <div class="chip" id="rank">Bastler</div>
+  <div class="chip cash"><span id="money">0 €</span><span id="inc"></span></div>
+  <button class="tb" id="bInv">Inventar</button>
+  <button class="tb" id="bSnd">Ton an</button>
+  <button class="tb" id="bHelp" aria-label="Hilfe">?</button>
+</div>
+<div id="quest"><small id="qnum">Aufgabe 1</small><p id="qtext"></p></div>
+<div id="prompt" hidden></div>
 <div id="toasts"></div>
-<div id="modal" hidden><div id="mbox"></div></div>
+<div class="zoom"><button id="bZoomIn" aria-label="Näher">+</button><button id="bZoomOut" aria-label="Weiter weg">−</button></div>
+<div id="joy" hidden><i id="knob"></i></div>
+<button id="bJump">Springen</button>
+<button id="bUse" hidden>Benutzen</button>
 
+<div id="modal" hidden><div class="win" role="dialog" aria-modal="true"><header><h2 id="mTitle"></h2><button id="mClose">Schließen</button></header><div id="mBody"></div></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-{
-/* ---------- Grafiken ---------- */
-const mon=(x,y,w,h,s)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#2a2f3a"/><rect x="${x+2}" y="${y+2}" width="${w-4}" height="${h-4}" rx="1" fill="${s}"/><rect x="${x+w/2-2}" y="${y+h}" width="4" height="5" fill="#2a2f3a"/><rect x="${x+w/2-7}" y="${y+h+5}" width="14" height="3" rx="1" fill="#2a2f3a"/>`;
-const tow=(x,y,w,h,b,a)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${b}"/><rect x="${x+2}" y="${y+4}" width="${w-4}" height="3" fill="${a}"/><circle cx="${x+w/2}" cy="${y+h-6}" r="2" fill="${a}"/>`;
-const svg=(b,vb='0 0 64 64')=>`<svg viewBox="${vb}" aria-hidden="true">${b}</svg>`;
-const SPR={
- office:mon(3,16,36,24,'#8ec5ff')+tow(44,14,15,36,'#e9dfc6','#9a8f78'),
- gaming:mon(2,14,38,24,'#3b1d5e')+'<path d="M7 33l8-10 6 6 6-8 8 12z" fill="#ff3d7f"/>'+tow(44,8,17,44,'#14161c','#ff3d7f')+'<rect x="46" y="16" width="13" height="26" fill="#ff3d7f55"/><circle cx="52" cy="22" r="4" fill="#3de0ff"/><circle cx="52" cy="34" r="4" fill="#ffd84a"/>',
- stream:mon(2,18,36,22,'#9b5cff')+'<rect x="15" y="12" width="10" height="6" rx="2" fill="#2a2f3a"/><circle cx="20" cy="15" r="2" fill="#ff4040"/>'+tow(46,14,15,38,'#1d2130','#9b5cff')+'<rect x="38" y="4" width="7" height="13" rx="3.5" fill="#cfd3dc"/><rect x="41" y="17" width="2" height="14" fill="#2a2f3a"/>',
- work:mon(1,18,22,16,'#2bb3ff')+mon(24,18,22,16,'#7fd3ff')+tow(49,6,14,48,'#cfd6e0','#2bb3ff')+'<rect x="51" y="14" width="10" height="2" fill="#8a93a3"/><rect x="51" y="18" width="10" height="2" fill="#8a93a3"/>',
- server:'<rect x="14" y="3" width="36" height="58" rx="3" fill="#2a2f3a"/>'+[0,1,2,3,4,5].map(i=>`<rect x="17" y="${7+i*9}" width="30" height="6" rx="1" fill="#454c5c"/><circle cx="42" cy="${10+i*9}" r="1.6" fill="${i%2?'#35d07f':'#9cff6b'}"/><circle cx="37" cy="${10+i*9}" r="1.6" fill="#35d07f"/>`).join(''),
- ki:'<rect x="14" y="14" width="36" height="36" rx="4" fill="#1b1f27"/>'+[0,1,2,3,4].map(i=>`<rect x="${17+i*7}" y="6" width="3" height="8" fill="#b8bfcc"/><rect x="${17+i*7}" y="50" width="3" height="8" fill="#b8bfcc"/><rect x="6" y="${17+i*7}" width="8" height="3" fill="#b8bfcc"/><rect x="50" y="${17+i*7}" width="8" height="3" fill="#b8bfcc"/>`).join('')+'<rect x="20" y="20" width="24" height="24" rx="2" fill="#ffb020"/><text x="32" y="38" font-family="Lilita One,sans-serif" font-size="15" text-anchor="middle" fill="#1b1f27">KI</text>',
- super:[0,1,2].map(i=>`<rect x="${4+i*20}" y="6" width="17" height="54" rx="2" fill="#20242e"/><rect x="${7+i*20}" y="10" width="3" height="46" fill="#ff5a36"/><rect x="${12+i*20}" y="10" width="3" height="46" fill="#ff8a5c"/>`).join(''),
- quant:'<rect x="31" y="2" width="2" height="8" fill="#a8862a"/>'+[[10,40],[17,32],[25,24],[33,16]].map(([y,w])=>`<ellipse cx="32" cy="${y+4}" rx="${w/2}" ry="4" fill="#ffd84a" stroke="#a8862a"/>`).join('')+[18,26,38,46].map(x=>`<rect x="${x}" y="16" width="2" height="${x<30?26:26}" fill="#e0b43a"/>`).join('')+'<circle cx="32" cy="50" r="7" fill="#7af2ff"/><circle cx="32" cy="50" r="12" fill="#7af2ff33"/>'
-};
-const ICO={
- click:svg('<rect x="22" y="4" width="8" height="30" rx="3" fill="#ffc21a" transform="rotate(35 26 19)"/><rect x="30" y="26" width="8" height="34" rx="2" fill="#2a2f3a" transform="rotate(35 34 43)"/>'),
- all:svg('<path d="M6 56V30l14 8V30l14 8V30l14 8V12h10v44z" fill="#1f5bd8"/><rect x="12" y="44" width="6" height="6" fill="#ffc21a"/><rect x="26" y="44" width="6" height="6" fill="#ffc21a"/><rect x="40" y="44" width="6" height="6" fill="#ffc21a"/>'),
- cash:svg('<rect x="6" y="18" width="52" height="30" rx="4" fill="#4cc93a"/><circle cx="32" cy="33" r="9" fill="#36a827"/><text x="32" y="38" font-size="14" text-anchor="middle" fill="#fff" font-family="Lilita One,sans-serif">€</text>')
-};
-const BUILD_ICO=svg('<rect x="6" y="40" width="52" height="8" rx="2" fill="#fff"/><rect x="12" y="48" width="5" height="12" fill="#fff"/><rect x="47" y="48" width="5" height="12" fill="#fff"/><rect x="16" y="14" width="22" height="26" rx="2" fill="#2a2f3a"/><rect x="19" y="18" width="16" height="3" fill="#ffc21a"/><circle cx="27" cy="33" r="2.5" fill="#ffc21a"/><rect x="40" y="6" width="5" height="22" rx="2" fill="#ffc21a" transform="rotate(25 42 17)"/><rect x="44" y="24" width="4" height="12" fill="#2a2f3a" transform="rotate(25 46 30)"/>');
-const GOLD_ICO=svg(mon(4,10,40,28,'#fff3b0').replace(/#2a2f3a/g,'#d99a00')+tow(46,8,16,42,'#ffc21a','#fff3b0')+'<path d="M24 16l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#ffc21a"/>');
-const SELL_ICO=svg('<rect x="8" y="26" width="48" height="30" rx="4" fill="#4cc93a"/><rect x="14" y="10" width="36" height="16" rx="3" fill="#cfd3dc"/><rect x="18" y="14" width="28" height="8" fill="#2a2f3a"/><text x="32" y="48" font-size="18" text-anchor="middle" fill="#fff" font-family="Lilita One,sans-serif">€</text>');
-
-/* Eigenes Setup, wächst mit jeder Stufe */
-function setupSVG(t){
- const T=[
-  {m:0,tb:null},{m:1,ms:'#8ec5ff',tb:'#e9dfc6',ta:'#9a8f78'},{m:1,ms:'#4b7bff',tb:'#14161c',ta:'#3de0ff'},
-  {m:1,w:1,ms:'#3b1d5e',tb:'#14161c',ta:'#ff3d7f',rgb:1},{m:2,ms:'#2bb3ff',tb:'#14161c',ta:'#ff3d7f',rgb:1},
-  {m:3,ms:'#9b5cff',tb:'#1d2130',ta:'#9b5cff',rgb:1,mic:1,wall:1},{m:3,ms:'#3de0ff',tb:'#e8ecf2',ta:'#3de0ff',rgb:1,mic:1,wall:1,water:1},
-  {m:3,ms:'#7af2ff',tb:'#ffc21a',ta:'#fff3b0',rgb:1,mic:1,wall:1,holo:1}][t];
- let s='';
- if(T.wall)s+='<rect x="10" y="6" width="180" height="62" rx="6" fill="'+(T.holo?'#ffc21a22':'#9b5cff22')+'"/>'+[0,1,2,3,4,5].map(i=>`<rect x="${16+i*30}" y="10" width="18" height="18" rx="3" fill="#ffffff14"/>`).join('');
- s+='<rect x="8" y="78" width="184" height="8" rx="2" fill="#8b6a46"/><rect x="18" y="86" width="6" height="30" fill="#6e5236"/><rect x="176" y="86" width="6" height="30" fill="#6e5236"/>';
- if(T.rgb)s+='<rect x="8" y="86" width="184" height="3" fill="'+T.ta+'"/>';
- if(!T.m)s+='<path d="M70 76h56l6 2H64z" fill="#9aa1ad"/><path d="M74 50h48l2 26H72z" fill="#b7bdc8"/><rect x="77" y="53" width="42" height="20" fill="#5b6b8a"/>';
- else{const w=T.w?66:46,g=6,tot=T.m*w+(T.m-1)*g;let x=(T.mic?92:100)-tot/2;for(let i=0;i<T.m;i++){s+=mon(x,38,w,30,T.ms);x+=w+g}
-  s+='<rect x="'+((T.mic?92:100)-30)+'" y="74" width="60" height="4" rx="1" fill="#2a2f3a"/>'}
- if(T.tb){const h=T.water?62:48;s+=tow(152,78-h,26,h,T.tb,T.ta);if(T.rgb)s+=`<rect x="156" y="${86-h}" width="18" height="${h-22}" fill="${T.ta}44"/>`;
-  if(T.water)s+='<path d="M158 30c0 12 14 12 14 24" stroke="#3de0ff" stroke-width="3" fill="none"/><circle cx="165" cy="44" r="5" fill="#3de0ff"/>'}
- if(T.mic)s+='<rect x="128" y="44" width="8" height="16" rx="4" fill="#cfd3dc"/><rect x="131" y="60" width="2" height="18" fill="#2a2f3a"/>';
- if(T.holo)s+='<path d="M60 36L100 4l40 32" fill="#7af2ff22" stroke="#7af2ff"/><circle cx="100" cy="20" r="7" fill="#7af2ff"/>';
- return svg(s,'0 0 200 120');
-}
-
-/* ---------- Spieldaten ---------- */
-const LINES=[
- {id:'office',name:'Office-PC',cost:10,val:2,time:1.5,r:1.08,col:'#c9b48a'},
- {id:'gaming',name:'Gaming-PC',cost:150,val:30,time:3,r:1.1,col:'#ff3d7f'},
- {id:'stream',name:'Streaming-PC',cost:2500,val:350,time:5,r:1.11,col:'#9b5cff'},
- {id:'work',name:'Workstation',cost:4e4,val:4e3,time:8,r:1.12,col:'#2bb3ff'},
- {id:'server',name:'Server-Rack',cost:7e5,val:5e4,time:12,r:1.12,col:'#35d07f'},
- {id:'ki',name:'KI-Rechenzentrum',cost:1.2e7,val:7e5,time:18,r:1.13,col:'#ffb020'},
- {id:'super',name:'Supercomputer',cost:2.5e8,val:1e7,time:25,r:1.13,col:'#ff5a36'},
- {id:'quant',name:'Quantencomputer',cost:6e9,val:1.6e8,time:35,r:1.14,col:'#ffd84a'}];
-const L=Object.fromEntries(LINES.map(l=>[l.id,l]));
-const MILE=[10,25,50,100,150,200,250,300,400,500,600,800,1000];
-const UPN={office:['Ergonomische Schraubenzieher','Office-Bundle-Deal','Großauftrag Behörden'],gaming:['RGB-Lüfter','Neueste Grafikkarten','E-Sport-Sponsoring'],
- stream:['Capture-Karten','Studio-Mikrofone','Influencer-Kooperation'],work:['Profi-Prozessoren','ECC-Arbeitsspeicher','Filmstudio-Auftrag'],
- server:['Hot-Swap-Laufwerke','Glasfaser-Anbindung','Cloud-Großkunde'],ki:['Tensor-Kerne','Trainings-Cluster','Weltweiter KI-Boom'],
- super:['Flüssigstickstoff-Kühlung','Exaflop-Architektur','Wetterdienst-Vertrag'],quant:['Qubit-Stabilisator','Supraleiter-Chips','Multiversum-Rechner']};
-const UPS=[
- {id:'c1',name:'Wärmeleitpaste',t:'click',m:2,cost:50},{id:'c2',name:'Akkuschrauber',t:'click',m:3,cost:5e3},{id:'c3',name:'Profi-Werkbank',t:'click',m:4,cost:5e5},
- {id:'c4',name:'Montage-Roboterarm',t:'click',m:5,cost:5e8},{id:'c5',name:'Nano-Werkzeug',t:'click',m:10,cost:5e11},
- {id:'g1',name:'Eigener Online-Shop',t:'all',m:2,cost:1e5},{id:'g2',name:'Lagerhalle XXL',t:'all',m:2,cost:1e7},{id:'g3',name:'Eigene Chip-Fabrik',t:'all',m:3,cost:1e9},
- {id:'g4',name:'Weltmarke',t:'all',m:3,cost:1e11},{id:'g5',name:'Filiale auf dem Mars',t:'all',m:5,cost:1e13},{id:'g6',name:'Galaktisches Netzwerk',t:'all',m:5,cost:1e15}];
-LINES.forEach(l=>[[25,3],[1500,3],[1e5,5]].forEach(([f,m],i)=>UPS.push({id:l.id+i,name:UPN[l.id][i],t:l.id,m,cost:l.cost*f})));
-UPS.sort((a,b)=>a.cost-b.cost);
-const SETUPS=[{n:'Alter Laptop',c:0},{n:'Büro-PC',c:500},{n:'Einsteiger-Gaming-PC',c:2e4},{n:'RGB-Gaming-PC',c:1e6},{n:'Dual-Monitor-Setup',c:5e7},
- {n:'Streamer-Battlestation',c:3e9},{n:'Wasserkühlungs-Monster',c:2e11},{n:'Quanten-Battlestation',c:2e13}];
-const ACH=[
- ['Erster Schrauber','10-mal selbst gebaut',s=>s.clicks>=10],['Fleißige Hände','1.000-mal selbst gebaut',s=>s.clicks>=1000],
- ['Kleiner Laden','1 Tsd. € verdient',s=>s.total>=1e3],['Millionär','1 Mio. € verdient',s=>s.total>=1e6],['Milliardär','1 Mrd. € verdient',s=>s.total>=1e9],['Billionär','1 Bio. € verdient',s=>s.total>=1e12],
- ['PC-Händler','1.000 PCs verkauft',s=>s.pcs>=1e3],['PC-Fabrik','1 Mio. PCs verkauft',s=>s.pcs>=1e6],
- ['Gamer','Gaming-PC-Band gebaut',s=>(s.lv.gaming||0)>0],['Serverfarm','Server-Rack-Band gebaut',s=>(s.lv.server||0)>0],['Quantensprung','Quantencomputer-Band gebaut',s=>(s.lv.quant||0)>0],
- ['Turbo!','Ein Band auf Stufe 100',s=>Object.values(s.lv).some(v=>v>=100)],['Glückspilz','Goldenen PC gefangen',s=>s.golden>=1],['Goldsucher','10 goldene PCs gefangen',s=>s.golden>=10],
- ['Neues Setup','Eigenen PC verbessert',s=>s.setup>=1],['Battlestation','Streamer-Battlestation gekauft',s=>s.setup>=5],
- ['Neuanfang','Ersten Neustart gemacht',s=>s.rebirths>=1],['Sternensammler','25 Imperium-Sterne',s=>s.stars>=25]];
-
-/* ---------- Zustand ---------- */
-const KEY='pcimperium_save_v1';
-const fresh=()=>({money:0,run:0,total:0,lv:{office:1},prog:{},up:[],setup:0,stars:0,ach:[],pcs:0,clicks:0,golden:0,rebirths:0,hype:0,last:Date.now(),amt:'1',sound:true});
-let S=fresh();
-
-/* ---------- Hilfen ---------- */
-const $=id=>document.getElementById(id);
-const SUF=['',' Tsd.',' Mio.',' Mrd.',' Bio.',' Brd.',' Trio.',' Trd.',' Quad.',' Qard.',' Quint.'];
-function fmt(n){if(!isFinite(n))return '∞';if(n<1000)return (n<100&&n%1?n.toFixed(1):Math.floor(n)).toString().replace('.',',');
- const e=Math.min(Math.floor(Math.log10(n)/3),SUF.length-1);return (n/10**(e*3)).toFixed(2).replace('.',',')+SUF[e]}
-const eur=n=>fmt(n)+' €';
-const secs=t=>t>=1?t.toFixed(1).replace('.',',')+' s':(t*1000|0)+' ms';
-
-let actx=null;
-function beep(f,d=.06,type='square',v=.04){if(!S.sound)return;try{actx=actx||new AudioContext();const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;
- g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+d);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+d)}catch(e){}}
-
-/* ---------- Rechnen ---------- */
-const upM=t=>S.up.reduce((m,id)=>{const u=UPS.find(x=>x.id===id);return u&&u.t===t?m*u.m:m},1);
-const hypeOn=()=>Date.now()<S.hype;
-const gMult=(noHype)=>upM('all')*(1+.1*S.stars)*(1+.02*S.ach.length)*2**S.setup*(!noHype&&hypeOn()?7:1);
-const miles=lv=>MILE.filter(m=>lv>=m).length;
-const cyc=id=>L[id].time/2**miles(S.lv[id]||0);
-const perPC=(id,nh)=>L[id].val*(S.lv[id]||0)*upM(id)*gMult(nh);
-const lineIps=(id,nh)=>(S.lv[id]||0)?perPC(id,nh)/cyc(id):0;
-const ips=nh=>LINES.reduce((a,l)=>a+lineIps(l.id,nh),0);
-const clickVal=()=>(2+ips()*.05)*upM('click');
-const costN=(l,n)=>{const lv=S.lv[l.id]||0;return l.cost*l.r**lv*(l.r**n-1)/(l.r-1)};
-const maxN=l=>{const lv=S.lv[l.id]||0,b=l.cost*l.r**lv;return Math.max(0,Math.floor(Math.log(S.money*(l.r-1)/b+1)/Math.log(l.r)))};
-const amtN=l=>S.amt==='max'?Math.max(1,maxN(l)):+S.amt;
-const potStars=()=>Math.floor(Math.sqrt(S.total/1e7));
-
-function earn(v){S.money+=v;S.run+=v;S.total+=v}
-
-/* ---------- Fabrik zeichnen ---------- */
-const rows={};
-let boxes={};
-function renderLines(){
- const unlocked=LINES.filter(l=>S.lv[l.id]>0),next=LINES.find(l=>!S.lv[l.id]);
- let h=unlocked.map(l=>`<div class="row" data-id="${l.id}">
-  <div class="mach">${svg(SPR[l.id])}<span class="lv"></span></div>
-  <div class="mid"><div class="t"><h3>${l.name}</h3><span class="per"></span></div>
-   <div class="belt"><div class="prog"></div><div class="sell">${SELL_ICO}</div></div>
-   <div class="info"></div></div>
-  <button class="buy" data-buy="${l.id}"></button></div>`).join('');
- if(next)h+=`<div class="locked"><div class="mach">${svg(SPR[next.id])}</div><div><h3>${next.name}-Fließband</h3><p>Neues Band freischalten: ${eur(next.val)} pro PC</p></div>
-  <button class="buy" data-buy="${next.id}">Bauen<b>${eur(next.cost)}</b></button></div>`;
- const left=LINES.length-unlocked.length-1;
- if(left>0)h+=`<div class="tease">Noch ${left} weitere Fließbänder warten …</div>`;
- $('lines').innerHTML=h;
- for(const k in rows)delete rows[k];
- document.querySelectorAll('.row').forEach(r=>{const id=r.dataset.id;rows[id]={lv:r.querySelector('.lv'),per:r.querySelector('.per'),belt:r.querySelector('.belt'),
-  prog:r.querySelector('.prog'),info:r.querySelector('.info'),buy:r.querySelector('.buy'),last:0};boxes[id]=boxes[id]||[]});
-}
-
-function spawnBox(id){
- const r=rows[id];if(!r)return;const now=performance.now();if(now-r.last<280||boxes[id].length>8)return;r.last=now;
- const el=document.createElement('div');el.className='box';el.style.setProperty('--c',L[id].col);r.belt.insertBefore(el,r.belt.lastElementChild);
- boxes[id].push({el,x:0});
-}
-function popAt(parent,text,x,y){const p=document.createElement('div');p.className='pop';p.textContent=text;p.style.left=x+'px';p.style.top=y+'px';parent.appendChild(p);setTimeout(()=>p.remove(),1000)}
-
-/* ---------- UI-Texte ---------- */
-let tab='up',panelKey='';
-function updateUI(){
- $('money').textContent=eur(S.money);
- $('ips').textContent=eur(ips())+' / Sek.';
- $('starsH').textContent=S.stars?`★ ${S.stars} Sterne (+${S.stars*10} %)`:'';
- const hy=hypeOn();$('hype').hidden=!hy;if(hy)$('hype').textContent=`PC-Hype! x7 · ${Math.ceil((S.hype-Date.now())/1000)} s`;
- $('clickVal').textContent='+'+eur(clickVal())+' pro Klick';
- for(const l of LINES){const r=rows[l.id];if(!r)continue;const lv=S.lv[l.id],n=amtN(l),c=costN(l,n),nm=MILE.find(m=>m>lv);
-  r.lv.textContent='Stufe '+lv;r.per.textContent=eur(perPC(l.id))+' pro Ladung';
-  r.info.textContent=`${secs(cyc(l.id))} · ${eur(lineIps(l.id))}/s`+(nm?` · Turbo x2 ab Stufe ${nm}`:'');
-  r.buy.innerHTML=`Ausbauen x${n}<b>${eur(c)}</b>`;r.buy.disabled=S.money<c}
- const lk=document.querySelector('.locked .buy');if(lk){const l=L[lk.dataset.buy];lk.disabled=S.money<l.cost}
- renderPanel();
- const avail=UPS.some(u=>!S.up.includes(u.id)&&upVisible(u)&&S.money>=u.cost);
- setDot('up',avail);setDot('setup',SETUPS[S.setup+1]&&S.money>=SETUPS[S.setup+1].c);setDot('reb',potStars()-S.stars>=1);
-}
-function setDot(t,on){const b=document.querySelector(`[data-t=${t}]`);let d=b.querySelector('.dot');if(on&&!d){d=document.createElement('i');d.className='dot';b.appendChild(d)}else if(!on&&d)d.remove()}
-const upVisible=u=>u.t==='all'||u.t==='click'||S.lv[u.t]>0;
-
-function renderPanel(){
- let h='',key='';
- if(tab==='up'){
-  const list=UPS.filter(u=>!S.up.includes(u.id)&&upVisible(u)).slice(0,8);
-  key='up'+list.map(u=>u.id+(S.money>=u.cost)).join()+S.up.length;
-  h=`<h2>Upgrades</h2><p>Einmal kaufen, für immer mehr Gewinn.</p>`+list.map(u=>{
-   const ic=u.t==='click'?ICO.click:u.t==='all'?ICO.all:svg(SPR[u.t]);
-   const d=u.t==='click'?`Klicks x${u.m}`:u.t==='all'?`Alle Bänder x${u.m}`:`${L[u.t].name} x${u.m}`;
-   return `<div class="up"><div class="ic">${ic}</div><div><b>${u.name}</b><span>${d}</span></div><button class="pbtn" data-up="${u.id}" ${S.money<u.cost?'disabled':''}>${eur(u.cost)}</button></div>`}).join('')
-   +(list.length?'':'<p>Alle verfügbaren Upgrades gekauft. Schalte neue Fließbänder frei!</p>')+`<div class="done">Gekauft: ${S.up.length} von ${UPS.length}</div>`;
- }else if(tab==='setup'){
-  const nx=SETUPS[S.setup+1];key='s'+S.setup+(nx&&S.money>=nx.c);
-  h=`<h2>Mein PC</h2><p>Dein eigenes Setup. Jede Stufe verdoppelt alle Einnahmen.</p><div class="setupBig">${setupSVG(S.setup)}</div>
-   <div class="tiers">${SETUPS.map((_,i)=>`<i class="${i<=S.setup?'on':''}"></i>`).join('')}</div>
-   <h3>${SETUPS[S.setup].n}</h3><span class="info">Bonus: x${fmt(2**S.setup)} auf alles</span>`+
-   (nx?`<div class="next"><div><b>Nächstes: ${nx.n}</b><br><span class="info">x2 Einnahmen</span></div><button class="pbtn" id="buySetup" ${S.money<nx.c?'disabled':''}>${eur(nx.c)}</button></div>`
-      :'<p><b>Du hast den besten PC der Welt!</b></p>');
- }else if(tab==='reb'){
-  const g=potStars()-S.stars;key='r'+g+S.stars;
-  h=`<h2>Neustart</h2><p>Verkaufe dein Imperium und fange neu an. Du behältst deine Imperium-Sterne: jeder Stern gibt dauerhaft +10 % auf alle Einnahmen.</p>
-   <div class="bigstat">★ ${S.stars}</div><p>Sterne im Besitz · Bonus +${S.stars*10} %</p>
-   <p>Neustart bringt jetzt: <b>+${Math.max(0,g)} Sterne</b>${g<1?`<br>Der nächste Stern kommt bei ${eur(1e7*(S.stars+1)**2)} Gesamtverdienst.`:''}</p>
-   <button class="pbtn gold" id="reb" ${g<1?'disabled':''}>Neustart für +${Math.max(0,g)} ★</button>`;
- }else{
-  key='a'+S.ach.length;
-  h=`<h2>Erfolge</h2><p>${S.ach.length} von ${ACH.length} geschafft. Jeder Erfolg gibt +2 % Einnahmen.</p><div class="ach">`+
-   ACH.map(a=>`<div class="${S.ach.includes(a[0])?'got':''}"><b>${a[0]}</b>${a[1]}</div>`).join('')+`</div>
-   <div class="set"><span class="info">PCs verkauft: ${fmt(S.pcs)} · Gesamt verdient: ${eur(S.total)} · Goldene PCs: ${S.golden}</span>
-   <button class="pbtn red" id="reset">Spielstand löschen</button></div>`;
-  key+=Math.floor(S.pcs/1000)+'_'+Math.floor(Math.log10(S.total+1));
- }
- if(key!==panelKey){panelKey=key;$('panel').innerHTML=h}
-}
-
-/* ---------- Aktionen ---------- */
-function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;$('toasts').appendChild(e);setTimeout(()=>e.remove(),3200);while($('toasts').children.length>3)$('toasts').firstChild.remove()}
-function modal(html,btns){$('mbox').innerHTML=html+'<div class="btns">'+btns.map((b,i)=>`<button class="pbtn ${b[2]||''}" data-m="${i}">${b[0]}</button>`).join('')+'</div>';$('modal').hidden=false;
- $('mbox').onclick=e=>{const i=e.target.closest('[data-m]')?.dataset.m;if(i!=null){$('modal').hidden=true;btns[i][1]?.()}}}
-
-function buyLine(id){const l=L[id],lv=S.lv[id]||0,n=lv?amtN(l):1,c=costN(l,n);if(S.money<c)return;
- S.money-=c;S.lv[id]=lv+n;beep(520,.08);
- if(!lv){renderLines();toast(`Neues Fließband: ${l.name}!`);beep(780,.15,'triangle',.06)}
- else if(miles(lv+n)>miles(lv))toast(`${l.name}: Turbo! Doppelt so schnell.`);
- checkAch();updateUI()}
-
-$('build').innerHTML=BUILD_ICO;
-$('build').addEventListener('click',e=>{const v=clickVal();earn(v);S.pcs++;S.clicks++;beep(300+Math.random()*120,.05);
- const r=$('factory').getBoundingClientRect(),b=$('build').getBoundingClientRect();popAt($('factory'),'+'+eur(v),b.left-r.left+20+Math.random()*60,b.top-r.top+10);updateUI()});
-$('lines').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(b)buyLine(b.dataset.buy)});
-$('amt').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;S.amt=b.dataset.a;
- document.querySelectorAll('#amt button').forEach(x=>x.classList.toggle('on',x===b));updateUI()});
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;panelKey='';
- document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));renderPanel()});
-$('miniSetup').addEventListener('click',()=>document.querySelector('[data-t=setup]').click());
-$('snd').addEventListener('click',()=>{S.sound=!S.sound;$('snd').textContent='Ton: '+(S.sound?'an':'aus')});
-$('panel').addEventListener('click',e=>{
- const u=e.target.closest('[data-up]');
- if(u){const up=UPS.find(x=>x.id===u.dataset.up);if(S.money>=up.cost&&!S.up.includes(up.id)){S.money-=up.cost;S.up.push(up.id);beep(660,.1,'triangle',.06);toast(`Upgrade: ${up.name}`);panelKey='';updateUI()}}
- if(e.target.id==='buySetup'){const nx=SETUPS[S.setup+1];if(nx&&S.money>=nx.c){S.money-=nx.c;S.setup++;beep(880,.2,'triangle',.07);toast(`Neues Setup: ${nx.n}! Einnahmen x2`);drawMini();checkAch();panelKey='';updateUI()}}
- if(e.target.id==='reb'){const g=potStars()-S.stars;if(g<1)return;
-  modal(`<h2>Neustart?</h2><p>Du verlierst Geld, Fließbänder, Upgrades und dein Setup. Dafür bekommst du <b>+${g} Imperium-Sterne</b> und verdienst danach dauerhaft +${(S.stars+g)*10} %.</p>`,
-   [['Ja, neu starten',()=>{const keep={stars:S.stars+g,ach:S.ach,total:S.total,pcs:S.pcs,clicks:S.clicks,golden:S.golden,rebirths:S.rebirths+1,sound:S.sound,amt:S.amt};
-     S=Object.assign(fresh(),keep);boxes={};renderLines();drawMini();checkAch();panelKey='';updateUI();toast(`Neustart! Jetzt ${S.stars} Sterne.`);save()},'gold'],['Abbrechen',null,'red']])}
- if(e.target.id==='reset')modal('<h2>Alles löschen?</h2><p>Dein ganzer Spielstand ist dann weg, auch Sterne und Erfolge.</p>',
-   [['Ja, löschen',()=>{S=fresh();boxes={};renderLines();drawMini();panelKey='';updateUI();save()},'red'],['Abbrechen']]);
-});
-function drawMini(){$('miniSetup').innerHTML=setupSVG(S.setup)+`<small>${SETUPS[S.setup].n}</small>`}
-
-function checkAch(){for(const a of ACH)if(!S.ach.includes(a[0])&&a[2](S)){S.ach.push(a[0]);toast(`Erfolg: ${a[0]} (+2 %)`);beep(990,.15,'triangle',.06);panelKey=''}}
-
-/* Goldener PC */
-let goldNext=performance.now()+40000,goldEnd=0;
-const gEl=$('golden');gEl.innerHTML=GOLD_ICO;
-function goldTick(now){
- if(gEl.hidden&&now>goldNext){const f=$('factory');gEl.style.left=(10+Math.random()*(f.clientWidth-100))+'px';gEl.style.top=(180+Math.random()*Math.max(40,f.clientHeight-280))+'px';gEl.hidden=false;goldEnd=now+12000;beep(1200,.12,'sine',.05)}
- if(!gEl.hidden&&now>goldEnd){gEl.hidden=true;goldNext=now+45000+Math.random()*45000}
-}
-function catchGold(){if(gEl.hidden)return;gEl.hidden=true;goldNext=performance.now()+45000+Math.random()*45000;S.golden++;
- if(Math.random()<.5){S.hype=Date.now()+30000;toast('PC-Hype! 30 Sekunden lang x7 Einnahmen!')}
- else{const v=Math.max(100,ips(true)*120);earn(v);toast(`Großauftrag! +${eur(v)}`)}
- beep(1400,.25,'triangle',.07);checkAch();updateUI()}
-gEl.addEventListener('click',catchGold);gEl.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')catchGold()});
-
-/* ---------- Spielschleife ---------- */
-let lastT=performance.now(),uiT=0,saveT=0;
-function frame(now){
- const dt=Math.min((now-lastT)/1000,1);lastT=now;
- for(const l of LINES){const lv=S.lv[l.id];if(!lv)continue;const c=cyc(l.id);
-  let p=(S.prog[l.id]||0)+dt/c;const n=Math.floor(p);
-  if(n>0){p-=n;earn(perPC(l.id)*n);S.pcs+=n*lv;spawnBox(l.id)}
-  S.prog[l.id]=p;const r=rows[l.id];if(r)r.prog.style.width=(c<.15?100:p*100)+'%'}
- for(const id in boxes){const r=rows[id];if(!r){boxes[id]=[];continue}const w=r.belt.clientWidth-56;
-  boxes[id]=boxes[id].filter(b=>{b.x+=dt/1.4;if(b.x>=1){b.el.remove();
-    const fr=$('factory').getBoundingClientRect(),br=r.belt.getBoundingClientRect();if(Math.random()<.5||cyc(id)>.5)popAt($('factory'),'+'+eur(perPC(id)),br.right-fr.left-70,br.top-fr.top-6);return false}
-   b.el.style.transform=`translateX(${b.x*w}px)`;return true})}
- goldTick(now);
- uiT+=dt;if(uiT>.12){uiT=0;updateUI()}
- saveT+=dt;if(saveT>5){saveT=0;checkAch();save()}
- requestAnimationFrame(frame);
-}
-
-function save(){S.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-addEventListener('visibilitychange',()=>{if(document.hidden)save()});
-addEventListener('pagehide',save);
-
-function start(d){
- let src=d&&d.lv?d:null;
- if(!src)try{src=JSON.parse(localStorage.getItem(KEY))}catch(e){}
- if(src)S=Object.assign(fresh(),src,{prog:src.prog||{}});
- window.claude?.hot?.snapshot?.(()=>S);
- $('snd').textContent='Ton: '+(S.sound?'an':'aus');
- document.querySelectorAll('#amt button').forEach(x=>x.classList.toggle('on',x.dataset.a===S.amt));
- renderLines();drawMini();
- const away=Math.min((Date.now()-(S.last||Date.now()))/1000,7200);
- if(src&&away>60){const v=ips(true)*away*.5;if(v>0){earn(v);
-  modal(`<h2>Willkommen zurück!</h2><p>Während du weg warst (${Math.round(away/60)} Min.), hat deine Fabrik weitergearbeitet.</p><div class="bigstat" style="color:var(--go2)">+${eur(v)}</div>`,[['Einsammeln']])}}
- updateUI();requestAnimationFrame(t=>{lastT=t;frame(t)});
-}
-const hot=window.claude?.hot;
-hot?.ready?hot.ready(start):start(hot?.data??{});
-}
+if (!window.THREE) document.getElementById('loading').textContent = 'Die 3D-Grafik konnte nicht geladen werden. Bitte Seite neu laden.';
 </script>
+<script src="js/data.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
 </body>
 </html>
