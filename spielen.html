@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/portal.css">
+<script src="assets/zz.js"></script>
 </head>
 <body>
 <header class="top playtop"><div class="in">
@@ -20,6 +21,8 @@
   <div class="tools">
     <button class="tool" id="bFav" aria-label="Favorit" title="Favorit"></button>
     <button class="tool" id="bReload" aria-label="Neu laden" title="Neu laden"></button>
+    <button class="tool" id="bKonto2" aria-label="Anmelden" title="Anmelden"></button>
+    <button class="tool" id="bSet" aria-label="Einstellungen" title="Einstellungen"></button>
     <button class="tool" id="bFull" aria-label="Vollbild" title="Vollbild"></button>
   </div>
 </div></header>
@@ -49,11 +52,11 @@ if (!s) {
   $('#app').innerHTML = `
     <div class="stage" id="stage">
       <div class="loader" id="loader" style="background-image:url('${esc(s.bild)}');--hc:${esc(s.farbe)}"><h2>${esc(s.titel)}</h2><div class="spin"></div></div>
-      <iframe id="game" title="${esc(s.titel)}" src="${esc(src)}" allow="fullscreen; autoplay; gamepad" allowfullscreen></iframe>
+      <iframe id="game" title="${esc(s.titel)}" allow="fullscreen; autoplay; gamepad" allowfullscreen></iframe>
     </div>
     <section class="info">
       <div class="box"><h2>${esc(s.titel)}</h2><p>${esc(s.text)}</p><div class="tags">${s.kategorien.map(k => `<span class="tag">${esc(k)}</span>`).join('')}</div></div>
-      <div class="box"><h3>So spielst du</h3><p>${esc(s.steuerung)}</p><h3>Spielstand</h3><p>Wird automatisch auf diesem Gerät gespeichert.</p></div>
+      <div class="box"><h3>So spielst du</h3><p>${esc(s.steuerung)}</p><h3>Spielstand</h3><p>Wird automatisch auf diesem Gerät gespeichert. <button class="lnk" id="bKonto3">Anmelden</button>, um auf anderen Geräten weiterzuspielen.</p></div>
     </section>
     ${andere.length ? `<div class="more"><div class="sec"><h2>Mehr Spiele</h2></div><div class="grid">${andere.map(karte).join('')}</div></div>` : ''}`;
 
@@ -67,8 +70,8 @@ if (!s) {
     loader.querySelector('.spin').outerHTML = `<button class="btn" id="go">${ICON.play}Spielen</button><span class="hint">Startet im Vollbild</span>`;
     $('#go').onclick = () => { loader.classList.add('gone'); vollbild(true); };
   };
-  game.addEventListener('load', () => setTimeout(fertig, 300));
-  setTimeout(fertig, 8000);
+  let gestartet = false;
+  game.addEventListener('load', () => { if (!gestartet) return; if (geladen) loader.classList.add('gone'); setTimeout(fertig, 300); });
 
   // Vollbild: echtes Vollbild, sonst (z. B. iPhone) füllt das Spiel einfach den ganzen Bildschirm
   const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
@@ -76,6 +79,7 @@ if (!s) {
   function melden() {
     const an = istVoll();
     $('#bFull').classList.toggle('on', an);
+    ZZ.vollMerken(an);
     try { game.contentWindow.postMessage({ zz: 'vollbild-status', an }, '*'); } catch {}
   }
   function pseudo(an) {
@@ -97,6 +101,7 @@ if (!s) {
       pseudo(false);
     }
   }
+  ZZ.beiVollbild(vollbild);
   document.addEventListener('fullscreenchange', melden);
   document.addEventListener('webkitfullscreenchange', melden);
   addEventListener('popstate', () => { if (document.body.classList.contains('immersive')) { document.body.classList.remove('immersive'); melden(); } });
@@ -109,9 +114,16 @@ if (!s) {
   favBtn.onclick = () => { toggleFav(s.id); favZeigen(); document.dispatchEvent(new CustomEvent('favs')) };
   document.addEventListener('favs', favZeigen);
 
-  $('#bReload').onclick = () => { loader.classList.remove('gone'); game.src = src };
+  const laden = () => { gestartet = true; loader.classList.remove('gone'); game.src = src; };
+  $('#bReload').onclick = laden;
 
   $('#bFull').onclick = () => vollbild(!istVoll());
+  // Erst den Spielstand aus dem Konto holen, dann das Spiel starten (ohne Netz spätestens nach 6 Sekunden)
+  ZZ.rahmen({ id: s.id, fenster: () => gestartet ? game.contentWindow : null, neu: laden });
+  const los = () => { if (gestartet) return; laden(); setTimeout(fertig, 8000); };
+  ZZ.wolke.beiStart().then(los, los);
+  setTimeout(() => { if (!document.getElementById('zz-fenster')) los(); }, 6000);
+  $('#bKonto3').onclick = () => ZZ.oeffnen('konto');
   // Tastatur gleich ans Spiel geben
   game.addEventListener('load', () => { try { game.contentWindow.focus() } catch {} });
 }

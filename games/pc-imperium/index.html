@@ -8,9 +8,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#2f6fe8">
 <title>PC Imperium</title>
-<meta name="claude:search" content="PC Imperium ist ein 3D-Tycoon-Spiel: Eine niedliche Spielfigur läuft per Tippen oder mit W A S D durch eine bunte Welt, kauft bei Verkäufer Kai Grafikkarten, Prozessoren und andere PC-Teile und baut sie in leuchtende Gaming-PCs mit RGB-Lüftern und Glasfenster ein. Die PCs verdienen Geld, grüne Kauf-Felder schalten neue Schreibtische und Studio-Upgrades frei, und an einer goldenen Statue gibt es einen Neustart mit Sternen. Ähnlich wie PC-Bau- und Tycoon-Spiele auf Roblox, spielbar mit Maus, Tastatur oder Touch.">
+<meta name="claude:search" content="PC Imperium ist ein buntes 3D-Tycoon-Spiel: Mit einer niedlichen Figur kauft man bei Verkäufer Kai PC-Teile und baut sie in leuchtende Gaming-PCs mit RGB-Lüftern ein. Die PCs verdienen Geld für neue Schreibtische, Mitarbeiter und Studio-Upgrades. Dazu gibt es Kundenaufträge, Pakete vom Himmel, Skins, tägliche Geschenke und Aufgaben und einen Neustart mit Sternen. Im Winter liegt Schnee, an Weihnachten sind Päckchen versteckt. Mit Anmeldung für den Spielstand auf mehreren Geräten und Einstellungen für Lautstärke, Dark Mode und Vollbild. Ähnlich wie PC-Bau- und Tycoon-Spiele auf Roblox, mit Maus und Tastatur oder Touch.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<script src="../../assets/zz.js" data-spiel="pc-imperium" data-key="pcimperium3d_v2" data-musik></script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -39,17 +40,40 @@ h2,h3{font-family:"Lilita One",sans-serif;font-weight:400;margin:0;line-height:1
 #top{position:fixed;top:12px;left:12px;right:12px;height:60px;z-index:10;pointer-events:none}
 #top>*{pointer-events:auto}
 .pill{background:#fff;border-radius:18px;box-shadow:0 5px 0 #0000002a,0 10px 30px #0d2a6a26}
-#cash{position:absolute;left:50%;top:0;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:6px 18px 6px 8px;white-space:nowrap}
-#cash svg{width:44px;height:44px;flex:none}
-#money{font:400 30px/1 "Lilita One";display:block;color:var(--ink)}
-#inc{font-size:13px;color:var(--go2)}
-#rank{position:absolute;left:0;top:6px;padding:9px 14px;color:var(--blue2);font-size:15px}
+/* Geldanzeige: eine Karte oben links – Münze, Kontostand, Verdienst pro Sekunde und Rang */
+#cash{position:absolute;left:0;top:0;width:320px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 12px 8px 8px;white-space:nowrap}
+#cash>svg{width:44px;height:44px;flex:none;transition:transform .2s}
+#cash.pop>svg{animation:coin .45s cubic-bezier(.2,1.8,.4,1)}
+@keyframes coin{40%{transform:scale(1.25) rotate(-12deg)}}
+#cash.lose{animation:lose .35s}
+@keyframes lose{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.cm{display:grid;min-width:0;position:relative}
+#money{font:400 30px/1 "Lilita One";display:block;color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+#inc{font-size:13px;color:var(--go2);overflow:hidden;text-overflow:ellipsis}
+#rank{align-self:start;margin-top:2px;background:#eef3ff;color:var(--blue2);font-size:12.5px;padding:3px 9px;border-radius:10px}
+#cfx{position:absolute;left:-5px;bottom:-3px;pointer-events:none}
+.cfx{display:block;font:400 15px/1.15 "Lilita One";white-space:nowrap;padding:2px 8px;border-radius:9px;color:#fff;background:var(--go);box-shadow:0 3px 0 var(--go2);animation:cfx 1.3s ease-out forwards}
+.cfx.minus{background:var(--red);box-shadow:0 3px 0 var(--red2)}
+@keyframes cfx{0%{transform:scale(.6);opacity:0}12%{transform:scale(1.08);opacity:1}22%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
 .ibtns{display:flex;gap:8px;position:absolute;right:0;top:0;transition:right .3s}
 .ibtn{width:48px;height:48px;border-radius:16px;background:#fff;display:grid;place-items:center;box-shadow:0 5px 0 #0000002a}
 .ibtn svg{width:26px;height:26px}
 .ibtn.off{opacity:.5}
-#bFs .ex{display:none}#bFs.on .en{display:none}#bFs.on .ex{display:block}
-#quest{position:fixed;left:12px;top:78px;width:min(320px,calc(100vw - 24px));padding:12px 14px 14px;z-index:9;cursor:pointer;text-align:left;transition:transform .15s}
+.ibtn.dot{position:relative}.ibtn.dot::after{content:"";position:absolute;right:-3px;top:-3px;width:15px;height:15px;border-radius:50%;background:var(--red);border:3px solid #fff;animation:qg 1.6s ease-in-out infinite}
+.gifts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:8px 0 6px}
+.gd{background:#fff;border-radius:13px;padding:5px 3px 7px;text-align:center;box-shadow:0 4px 0 #dde3ee;display:grid;justify-items:center;gap:1px}
+.gd small{font-size:12px;color:var(--mut)}.gd b{font-size:13px;line-height:1.15}
+.gi{height:30px;display:grid;place-items:center;font-size:22px;color:var(--go2)}.gi svg{width:28px;height:28px}
+.gd.done{background:#dff8dc;box-shadow:0 4px 0 #a9dca4}.gd.now{box-shadow:0 0 0 3px var(--gold),0 4px 0 3px var(--gold2)}.gd.top{grid-column:span 2;background:#ece8ff}
+.mcard{background:linear-gradient(160deg,#fff3c4,#ffe08a);border-radius:18px;padding:12px 14px;margin:4px 0 14px;box-shadow:0 5px 0 #e3b84a}
+.mcard>b{font:400 22px "Lilita One";color:#7a4b00}.mcard p{margin:3px 0 10px;font-size:14px;color:#5a3a00}.mcard .btn{width:100%}
+.tcard{background:#e4f1ff;border-radius:18px;padding:12px 14px;margin:4px 0 14px;box-shadow:0 5px 0 #b9d3f3}.tcard.on{background:#dff8dc;box-shadow:0 5px 0 #a9dca4}
+.tcard>b{font:400 20px "Lilita One";color:var(--blue2)}.tcard.on>b{color:var(--go2)}.tcard p{margin:3px 0 0;font-size:14px}.tcard .btn{width:100%;margin-top:10px}
+.mcard.hunt{background:#fff;box-shadow:0 5px 0 #dde3ee;margin:14px 0 16px}.mcard.hunt>b{color:#c4213b}.mcard.hunt p{color:var(--ink);margin:3px 0 0}.hrow{display:flex;gap:6px;margin:8px 0}.hrow span{opacity:.28;filter:grayscale(1)}.hrow span.ok{opacity:1;filter:none}.hrow svg{width:30px;height:30px;display:block}
+.row2{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 16px}.row2 .btn{flex:1;font-size:16px}
+.code{width:100%;height:130px;border:2px solid #cfd6e4;border-radius:14px;padding:10px;font:16px/1.3 ui-monospace,monospace;resize:none;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;background:#fff;color:var(--ink)}
+#bSet svg{color:var(--ink)}#bFs .ex{display:none}#bFs.on .en{display:none}#bFs.on .ex{display:block}
+#quest{position:fixed;left:12px;top:92px;width:min(320px,calc(100vw - 24px));padding:12px 14px 14px;z-index:9;cursor:pointer;text-align:left;transition:transform .15s}
 #quest:hover{transform:translateY(-2px)}#quest:active{transform:translateY(3px)}
 .qhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .qgo{background:var(--gold);color:#4a3000;font:400 15px "Lilita One";padding:3px 10px;border-radius:10px;box-shadow:0 3px 0 var(--gold2);flex:none;animation:qg 1.6s ease-in-out infinite}
@@ -74,7 +98,9 @@ h2,h3{font-family:"Lilita One",sans-serif;font-weight:400;margin:0;line-height:1
 #near{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:9;background:var(--gold);color:#4a3000;font:400 24px "Lilita One";padding:14px 28px;border-radius:20px;box-shadow:0 6px 0 var(--gold2),0 12px 30px #0004;animation:bob 1.2s ease-in-out infinite;white-space:nowrap}
 @keyframes bob{50%{transform:translate(-50%,-5px)}}
 #bag{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:8px;padding:8px 12px;max-width:calc(100vw - 150px)}
-#bag>span{font-size:13px;color:var(--mut)}
+#bag>span:first-child{font-size:13px;color:var(--mut)}
+#bag:active{transform:translate(-50%,3px)}
+#cash.boost{box-shadow:0 0 0 4px var(--gold),0 5px 0 4px var(--gold2)}#cash.boost #inc{color:#b06a00}
 #bagItems{display:flex;gap:6px;overflow-x:auto;padding-top:4px}
 .bi{position:relative;flex:none}
 .bi i{position:absolute;right:-4px;top:-4px;background:var(--ink);color:#fff;font-style:normal;font-size:11px;border-radius:8px;padding:0 5px}
@@ -91,7 +117,13 @@ h2,h3{font-family:"Lilita One",sans-serif;font-weight:400;margin:0;line-height:1
 @media(min-width:761px){
   #panel{right:12px;top:12px;bottom:12px;width:420px;border-radius:24px}
   body.open .ibtns{right:436px}
-  body.open #cash{left:calc(50% - 216px)}
+}
+/* Menü offen und wenig Platz: Knöpfe oben ausblenden, damit nichts über der Geldanzeige liegt */
+@media(min-width:761px) and (max-width:1240px){body.open .ibtns{display:none}}
+@media(min-width:761px){
+  #toasts{left:max(50%,calc(356px + min(210px,46vw)))}   /* nie über der Geld- und Aufgaben-Karte */
+  body.open #bag{left:calc(50% - 216px);max-width:calc(100vw - 480px)}
+  body.open #toasts{top:auto;bottom:84px;left:calc(50% - 216px);width:min(420px,calc(100vw - 470px))}
 }
 @media(max-width:760px){
   #panel{left:0;right:0;bottom:0;max-height:56vh;border-radius:24px 24px 0 0;animation-name:pup}
@@ -149,6 +181,16 @@ h2,h3{font-family:"Lilita One",sans-serif;font-weight:400;margin:0;line-height:1
 .slot{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:8px;box-shadow:0 4px 0 #dde3ee}
 .slot .nm{flex:1;display:flex;flex-direction:column}
 .slot .nm b{font-size:15px}
+.btn.multi{background:var(--blue);box-shadow:0 5px 0 var(--blue2);font-size:15px;padding:5px 8px}.btn.multi:active{box-shadow:0 1px 0 var(--blue2)}
+.badge.ord{background:#6246e2;box-shadow:0 3px 0 #4630ad}
+.ostrip{background:#ece8ff;border-radius:16px;padding:10px 12px;margin-bottom:12px}.ostrip>b{font-size:14px;color:#4630ad}
+.ostrip>div{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.owant{display:flex;align-items:center;gap:7px;background:#fff;border-radius:12px;padding:5px 10px 5px 5px;font-size:12px;line-height:1.25;text-align:left;box-shadow:0 3px 0 #cfc8f2}.owant.ok{background:#dff8dc;box-shadow:0 3px 0 #a9dca4}
+.say{background:#fff;border-radius:18px 18px 18px 4px;padding:12px 16px;margin-bottom:12px;box-shadow:0 4px 0 #dde3ee}.say b{font:400 20px "Lilita One";color:#6246e2}.say p{margin:2px 0 0}
+.stats.one{grid-template-columns:1fr;margin-top:12px}.stats.one b{color:var(--go2)}
+.chk{flex:none;width:34px;height:34px;border-radius:50%;background:var(--go);color:#fff;display:grid;place-items:center;font-size:20px;margin-right:4px}
+.med{flex:none;width:46px;height:46px;border-radius:13px;background:#e5e9f2;display:grid;place-items:center}.med svg{width:28px;height:28px;filter:grayscale(1) opacity(.45)}
+.ach.ok .med{background:#fff0b8}.ach.ok .med svg{filter:none}.ach .qb{margin:4px 0 2px}.ach .qb i{display:block;height:100%;border-radius:4px;background:var(--go)}
 .tip{background:#fff7d6;border-radius:16px;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:6px 0 12px;font-size:15px}
 .reb{text-align:center}
 .reb p{font-weight:700}
@@ -162,12 +204,12 @@ h2,h3{font-family:"Lilita One",sans-serif;font-weight:400;margin:0;line-height:1
 @media(max-width:760px){
   #top{top:8px;left:8px;right:8px}
   #rank{display:none}
-  #cash{left:0;transform:none;padding:4px 12px 4px 6px}#cash svg{width:36px;height:36px}#money{font-size:24px}
+  #cash{width:auto;max-width:max(150px,calc(100vw - 16px - 7 * 52px));grid-template-columns:auto minmax(0,1fr);padding:4px 12px 4px 6px;gap:8px}#cash>svg{width:36px;height:36px}#money{font-size:24px}
   .ibtn{width:44px;height:44px}
   #quest{top:auto;bottom:12px;left:8px;width:calc(100vw - 80px);padding:9px 12px 11px}
   #qtext{font-size:14px;margin-bottom:6px}
   #bag{bottom:auto;top:62px;left:8px;transform:none;max-width:calc(100vw - 16px)}
-  #bag>span{display:none}
+  #bag>span:first-child{display:none}#bag:active{transform:translateY(3px)}
   .zoom{bottom:12px;right:8px}.zoom button{width:46px;height:46px}
   #near{bottom:118px}
   #toasts{top:120px}
@@ -184,24 +226,26 @@ h2,h3{font-family:"Lilita One",sans-serif;font-weight:400;margin:0;line-height:1
   :root{--sl:max(10px,env(safe-area-inset-left));--sr:max(10px,env(safe-area-inset-right))}
   #top{top:8px;left:var(--sl);right:var(--sr);height:48px}
   #rank{display:none}
-  #cash{padding:4px 14px 4px 5px;gap:7px;border-radius:15px}#cash svg{width:34px;height:34px}#money{font-size:23px}#inc{font-size:11.5px}
+  #cash{width:auto;grid-template-columns:auto minmax(0,1fr);padding:4px 14px 4px 5px;gap:7px;border-radius:15px}#cash>svg{width:34px;height:34px}#money{font-size:23px}#inc{font-size:11.5px}.cfx{font-size:13px}
   .ibtn{width:42px;height:42px;border-radius:14px}.ibtn svg{width:22px;height:22px}.ibtns{gap:6px}
   #quest{top:auto;bottom:10px;left:var(--sl);width:min(270px,36vw);padding:7px 11px 9px;border-radius:15px}
   #quest small{font-size:11.5px}.qgo{font-size:13px;padding:2px 8px}
   #qtext{font-size:13px;margin:2px 0 5px}
   #near{bottom:14px;font-size:20px;padding:10px 22px}
-  #bag{bottom:auto;top:62px;left:auto;right:var(--sr);transform:none;padding:6px 8px}#bag>span{display:none}
+  #bag{bottom:auto;top:62px;left:auto;right:var(--sr);transform:none;padding:6px 8px}#bag>span:first-child{display:none}#bag:active{transform:translateY(3px)}
   #jump{right:var(--sr);bottom:12px;width:64px;height:64px}#jump svg{width:32px;height:32px}
   #hintJoy{bottom:84px;font-size:14px}
   #toasts{top:62px}
   .toast{padding:7px 12px;font-size:14px}
-  #panel{top:8px;bottom:8px;right:var(--sr);width:min(380px,46vw)}
+  #panel{top:8px;bottom:8px;left:auto;right:var(--sr);width:min(380px,46vw);max-height:none;border-radius:24px}
   #panel>header{padding:9px 12px}#ptitle{font-size:21px}#pclose{width:38px;height:38px}
   #pbody{padding:10px 12px 14px}
   .stats b{font-size:22px}.btn.big{min-height:46px;font-size:19px}
+  .ostrip{padding:8px 10px;margin-bottom:9px}.ostrip+.hint{display:none}.owant .art{display:none}.owant{padding:5px 9px}
   .cards{gap:9px}.card b{font-size:13.5px}
   body.open .ibtns{right:calc(min(380px,46vw) + var(--sr) + 8px)}
-  body.open #cash{left:var(--sl);transform:none}
+  body.open #bDay,body.open #bAch,body.open #bSkin,body.open #bSnd,body.open #bSet{display:none}
+  body.open #toasts{left:calc((100vw - min(380px,46vw) - var(--sr)) / 2);width:calc(100vw - min(380px,46vw) - 60px)}
   body.open #quest,body.open #near,body.open #jump,body.open #bag{display:none!important}
 }
 /* Hochkant auf dem Handy: bitte drehen */
@@ -213,6 +257,22 @@ h2,h3{font-family:"Lilita One",sans-serif;font-weight:400;margin:0;line-height:1
 @media(pointer:coarse) and (orientation:portrait){#turn{display:grid}}
 body.open #jump{display:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Dark Mode */
+:root[data-zz=dark]{color-scheme:dark;--ink:#e9eeff;--mut:#a5b1d0;--line:#34406a}
+[data-zz=dark] :is(.pill,.ibtn,.gd,.zoom button,#jump,.toast:not(.good,.bad),.btn.sec,.tab,.card,.stats div,.slot,.owant:not(.ok),.say,.seg button:not(.on),.mcard.hunt,.code){background:#232d4e;color:var(--ink)}
+[data-zz=dark] :is(.gd:not(.done,.now),.btn.sec,.tab,.card,.stats div,.slot,.owant:not(.ok),.say,.seg button:not(.on),.mcard.hunt){box-shadow:0 4px 0 #131a33}
+[data-zz=dark] .card.skin.sel{box-shadow:0 0 0 3px #6fa0ff,0 5px 0 #131a33}
+[data-zz=dark] #panel{background:#171f3a}[data-zz=dark] .qb,[data-zz=dark] .med{background:#121935}
+[data-zz=dark] :is(.gd.done,.owant.ok,.tcard.on){background:#1d4a35;box-shadow:0 4px 0 #12301f;color:var(--ink)}
+[data-zz=dark] :is(.gd.top:not(.done),.ostrip,.tcard:not(.on)){background:#2f2c5e;box-shadow:0 4px 0 #1d1b40}
+[data-zz=dark] :is(.ostrip>b,.say b,.tcard>b,#rank,.stats b,#quest small){color:#a9b9ff}
+[data-zz=dark] :is(#inc,.pw,.stats div+div b,.stats.one b,.gi,.tcard.on>b){color:#7be474}[data-zz=dark] .mcard.hunt>b{color:#ff8fa0}
+[data-zz=dark] #cash.boost #inc{color:var(--gold)}[data-zz=dark] #rank{background:#ffffff14}
+[data-zz=dark] .tip{background:#4a3c14;color:#ffeebb}[data-zz=dark] .ach.ok .med{background:#5a4a15}
+[data-zz=dark] .tab.on{background:var(--blue);color:#fff;box-shadow:0 4px 0 var(--blue2)}[data-zz=dark] :is(.bi i,.cnt){background:#0b1126;color:#fff}
+[data-zz=dark] .code{border-color:var(--line)}
+[data-zz=dark] .ibtn svg [stroke="#14203d"],[data-zz=dark] .ibtn svg[stroke="#14203d"]{stroke:#e9eeff}[data-zz=dark] .ibtn svg[fill="#14203d"]{fill:#e9eeff}
 </style>
 </head>
 <body>
@@ -221,16 +281,19 @@ body.open #jump{display:none}
 <canvas id="c"></canvas>
 
 <div id="top">
-  <div class="pill" id="rank">Bastler</div>
   <div class="pill" id="cash">
     <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#ffc928"/><circle cx="24" cy="24" r="21" fill="none" stroke="#d18d00" stroke-width="3"/><circle cx="24" cy="24" r="14" fill="none" stroke="#d18d00" stroke-width="2.5" opacity=".6"/><text x="24" y="31" text-anchor="middle" font-family="Lilita One,sans-serif" font-size="20" fill="#a86a00">€</text></svg>
-    <div><span id="money">0 €</span><span id="inc"></span></div>
+    <div class="cm"><span id="money">0 €</span><span id="inc"></span><div id="cfx"></div></div>
+    <span id="rank">Bastler</span>
   </div>
   <div class="ibtns">
+    <button class="ibtn" id="bDay" aria-label="Tagesgeschenk und Tagesaufgaben"><svg viewBox="0 0 24 24"><path d="M4 11h16v10H4z" fill="#ff5a8a" stroke="#14203d" stroke-width="1.6" stroke-linejoin="round"/><path d="M2.8 7h18.4v4.2H2.8z" fill="#ff86a9" stroke="#14203d" stroke-width="1.6" stroke-linejoin="round"/><path d="M10.4 7h3.2v14h-3.2z" fill="#ffc928" stroke="#14203d" stroke-width="1.2"/><path d="M12 7C7 7 6.500 2.500 9 2.500S12 7 12 7s.5-4.500 3-4.500S17 7 12 7z" fill="#ffc928" stroke="#14203d" stroke-width="1.500" stroke-linejoin="round"/></svg></button>
+    <button class="ibtn" id="bAch" aria-label="Erfolge"><svg viewBox="0 0 24 24"><path d="M6 5H2.8c0 4 1.6 6 4.4 6.3M18 5h3.2c0 4-1.6 6-4.4 6.3" fill="none" stroke="#14203d" stroke-width="1.8" stroke-linecap="round"/><path d="M6 3h12v6a6 6 0 0 1-12 0zM10.4 14.5h3.2V18h-3.2zM7.5 18h9v3h-9z" fill="#ffc928" stroke="#14203d" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
     <button class="ibtn" id="bSkin" aria-label="Skins"><svg viewBox="0 0 24 24"><path d="M8.5 3 3 6l2 5 2.2-1V21h9.6V10l2.2 1 2-5-5.5-3a3.5 3.5 0 0 1-7 0z" fill="#ff5a8a" stroke="#14203d" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
     <button class="ibtn" id="bSnd" aria-label="Ton an oder aus"><svg viewBox="0 0 24 24" fill="#14203d"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#14203d" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
     <button class="ibtn" id="bFs" aria-label="Vollbild"><svg class="en" viewBox="0 0 24 24" fill="none" stroke="#14203d" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="ex" viewBox="0 0 24 24" fill="none" stroke="#14203d" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
-    <button class="ibtn" id="bHelp" aria-label="Hilfe und Einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#2f6fe8"/><text x="12" y="17" text-anchor="middle" font-family="Lilita One,sans-serif" font-size="14" fill="#fff">?</text></svg></button>
+    <button class="ibtn" id="bSet" aria-label="Einstellungen und Anmelden" title="Einstellungen"></button>
+    <button class="ibtn" id="bHelp" aria-label="Hilfe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#2f6fe8"/><text x="12" y="17" text-anchor="middle" font-family="Lilita One,sans-serif" font-size="14" fill="#fff">?</text></svg></button>
   </div>
 </div>
 <button class="pill" id="quest" aria-label="Zum nächsten Ziel laufen"><span class="qhead"><small id="qnum">Aufgabe 1</small><span class="qgo">Los ➜</span></span><p id="qtext"></p><span class="qb" style="display:block"><span id="qbar" style="display:block"></span></span></button>
@@ -239,7 +302,7 @@ body.open #jump{display:none}
 <button id="jump" aria-label="Springen"><svg viewBox="0 0 24 24" fill="none" stroke="#2f6fe8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 11l6-6 6 6"/></svg></button>
 <div id="hintJoy" hidden></div>
 <button id="near" hidden></button>
-<div class="pill" id="bag" hidden><span>Rucksack</span><div id="bagItems"></div></div>
+<button class="pill" id="bag" aria-label="Rucksack öffnen" hidden><span>Rucksack</span><span id="bagItems"></span></button>
 <div class="zoom"><button id="zin" aria-label="Näher heran">+</button><button id="zout" aria-label="Weiter weg">−</button></div>
 <div id="toasts"></div>
 

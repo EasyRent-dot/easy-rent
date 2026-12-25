@@ -1,5 +1,6 @@
 // PC Imperium – Klang: weiche Glocken-Effekte, Schritte je nach Boden, Vögel, Brunnen und leise Musik.
 // Alles wird live erzeugt (keine Dateien), mit etwas Hall für einen runden, warmen Klang.
+let vol = { musik: 1, effekte: 1 };
 let ctx = null, master, sfxBus, musicBus, ambBus, verb, noiseBuf, on = true;
 const SCALE = [0, 2, 4, 7, 9];  // Pentatonik: klingt immer harmonisch
 const hz = n => 440 * Math.pow(2, (n - 69) / 12);
@@ -17,9 +18,9 @@ function init() {
   master.connect(comp).connect(ctx.destination);
   verb = ctx.createConvolver(); verb.buffer = impulse(2.2, 3.2);
   const vg = ctx.createGain(); vg.gain.value = 0.32; verb.connect(vg).connect(master);
-  sfxBus = ctx.createGain(); sfxBus.gain.value = 1; sfxBus.connect(master);
-  musicBus = ctx.createGain(); musicBus.gain.value = 0.5; musicBus.connect(master);
-  ambBus = ctx.createGain(); ambBus.gain.value = 1; ambBus.connect(master);
+  sfxBus = ctx.createGain(); sfxBus.gain.value = vol.effekte; sfxBus.connect(master);
+  musicBus = ctx.createGain(); musicBus.gain.value = 0.5 * vol.musik; musicBus.connect(master);
+  ambBus = ctx.createGain(); ambBus.gain.value = vol.effekte; ambBus.connect(master);
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   startAmbience();
@@ -32,6 +33,11 @@ export function setSound(v) {
   on = v; if (!ctx) return;
   master.gain.cancelScheduledValues(ctx.currentTime);
   master.gain.setTargetAtTime(v ? 0.9 : 0, ctx.currentTime, 0.08);
+}
+export function setVolume(v) {
+  vol = v; if (!ctx) return;
+  sfxBus.gain.setTargetAtTime(v.effekte, ctx.currentTime, 0.05);
+  musicBus.gain.setTargetAtTime(0.5 * v.musik, ctx.currentTime, 0.05);
 }
 const ok = () => on && ctx && ctx.state === 'running';
 
@@ -91,6 +97,10 @@ export const sfx = {
     [72, 76, 79, 84, 79, 84, 88].forEach((n, i) => bell(hz(n), i * 0.085, 0.07, 0.9));
     [60, 64, 67, 72].forEach(n => note(hz(n), { t: 0.5, d: 1.6, v: 0.025, type: 'triangle', a: 0.08, cut: 2200, wet: 0.5 }));
   },
+  deliver: () => { if (!ok()) return; [76, 79, 83, 88, 91].forEach((n, i) => bell(hz(n), i * 0.07, 0.07, 0.9)); noise({ t: 0.1, d: 0.3, v: 0.03, type: 'highpass', f: 6000, wet: 0.4 }); },
+  parcel: () => { if (!ok()) return; [84, 88, 91].forEach((n, i) => bell(hz(n), i * 0.12, 0.05, 1, 0.5)); },
+  launch: () => { if (!ok()) return; noise({ d: 4.5, v: 0.11, type: 'lowpass', f: 180, f2: 900, q: 0.6, wet: 0.2 }); note(55, { d: 3.5, v: 0.07, slide: 2.2, a: 0.4, wet: 0.1 }); },
+  bang: () => { if (!ok()) return; noise({ d: 0.5, v: 0.07, type: 'lowpass', f: 420, f2: 90, q: 0.5, wet: 0.5 }); for (let i = 0; i < 7; i++) noise({ t: 0.18 + Math.random() * 0.7, d: 0.03, v: 0.018, f: 3500 + Math.random() * 2500, q: 2, wet: 0.3 }); },   // Feuerwerk
   chime: () => { if (!ok()) return; bell(hz(88), 0, 0.06, 1.2, 0.5); bell(hz(84), 0.28, 0.06, 1.5, 0.5); },   // Ladentür
   build: () => { if (!ok()) return; [0, 0.09, 0.18].forEach((t, i) => noise({ t, d: 0.05, v: 0.08, f: 2500 + i * 400, q: 3, wet: 0.05 })); [76, 83, 88].forEach((n, i) => bell(hz(n), 0.3 + i * 0.07, 0.06, 0.7)); },
   step: (surf) => {
@@ -145,7 +155,7 @@ export function audioTick(dt, s) {
     water.gain.setTargetAtTime(v, ctx.currentTime, 0.3);
   }
   if (!on) return;
-  ambBus.gain.setTargetAtTime(s.inside ? 0.35 : 1, ctx.currentTime, 0.5);
+  ambBus.gain.setTargetAtTime((s.inside ? 0.35 : 1) * vol.effekte, ctx.currentTime, 0.5);
   birdT -= dt;
   if (birdT < 0) { birdT = 3 + Math.random() * 6; if (!s.inside) bird(Math.random() * 1.6 - 0.8); }
   scheduleMusic();

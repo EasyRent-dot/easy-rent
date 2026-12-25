@@ -52,3 +52,18 @@ document.addEventListener('click', e => {
   });
   document.dispatchEvent(new CustomEvent('favs'));
 });
+
+// Einstellungen und Anmeldung (das Menü selbst steckt in assets/zz.js)
+const NUTZER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c1-4 4-6 8-6s7 2 8 6"/></svg>';
+{
+  const set = $('#bSet'), k = $('#bKonto'), k2 = $('#bKonto2');
+  set.innerHTML = ZZ.zahnrad; set.onclick = () => ZZ.oeffnen('set');
+  if (k) k.onclick = () => ZZ.oeffnen('konto');
+  if (k2) { k2.innerHTML = NUTZER; k2.onclick = () => ZZ.oeffnen('konto'); }
+  const zeigen = () => {
+    const w = ZZ.wolke, n = w.an ? (w.name || 'Mein Konto') : 'Anmelden';
+    if (k) k.innerHTML = NUTZER + `<span>${esc(n)}</span>`;
+    if (k2) { k2.title = n; k2.setAttribute('aria-label', n); k2.classList.toggle('da', w.an); }
+  };
+  zeigen(); ZZ.wolke.hoere(zeigen); document.addEventListener('zz-konto', zeigen);
+}

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Blobby Tycoon</title>
 <meta name="claude:search" content="Blobby Tycoon is an idle tycoon browser game in English and German: build up goo stations, hire managers and buy Blobbi pets from a conveyor belt that earn coins and multiply income. Features rebirth with stars, a skill tree, rarities and mutations, events, golden blobs, quests, daily rewards, a lucky wheel, eggs, achievements and a collection index. A colourful clicker and incremental game in the style of popular Roblox tycoons.">
+<script src="../../assets/zz.js" data-spiel="blobby-tycoon" data-key="blobby-tycoon-v1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -14,6 +15,7 @@
 --line:light-dark(#d2e5f7,#26415f);--pink:#ff4f9a;--pinkd:#d92f7a;--coin:#ffc928;--ok:#1fbf75;--grass:light-dark(#6ccf5a,#2f7a3a);
 --ease:cubic-bezier(.22,.9,.32,1);--spring:cubic-bezier(.34,1.45,.64,1)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-zz=light]{color-scheme:light}:root[data-zz=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Fredoka,"Trebuchet MS",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
@@ -231,7 +233,7 @@ textarea{width:100%;min-height:80px;font:13px/1.4 ui-monospace,monospace;border-
  #penBox{margin:10px 10px 0;border:0;padding:2px;background:none}
  .panel:not([data-tab=pets]) #penBox{display:none}
 }
-@media(max-width:380px){#chStar{display:none}}
+@media(max-width:430px){.res{gap:3px}#chStar{display:none}.top{padding:6px}.chip{font-size:13px;padding-right:6px}}@media(max-width:380px){.logo{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -244,6 +246,7 @@ textarea{width:100%;min-height:80px;font:13px/1.4 ui-monospace,monospace;border-
     <div class="chip" id="chGem"><span id="icGem"></span><span id="gems">0</span></div>
     <div class="chip" id="chStar"><span id="icStar"></span><span id="stars">0</span></div>
     <div class="lang" role="group" aria-label="Language"><button id="lgEn">EN</button><button id="lgDe">DE</button></div>
+    <button class="fsb" id="setBtn" aria-label="Einstellungen und Anmelden" title="Einstellungen"></button>
     <button class="fsb" id="fsBtn" aria-label="Vollbild" title="Vollbild"><svg class="en" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="ex" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
   </div>
 </header>
@@ -815,6 +818,8 @@ function renderTab(anim){
       <div>${tr('Stars','Sterne')}<b>+${pct(K.star*100)}</b></div><div>${tr('Pen','Gehege')}<b>+${pct(K.pen*100)}</b></div><div>${tr('Achievements','Erfolge')}<b>+${pct(K.ach*100)}</b></div><div>Blobbidex<b>+${pct(K.dex*100)}</b></div><div>Upgrades<b>×${fmt(K.all)}</b></div></div>`;
     h+=sec(tr('Settings','Einstellungen'));
     h+=`<div class="card"><div><h4>${tr('Language','Sprache')}</h4></div><div class="amt"><button data-act="lang" data-id="en" class="${S.opts.lang==='en'?'on':''}">English</button><button data-act="lang" data-id="de" class="${S.opts.lang==='de'?'on':''}">Deutsch</button></div></div>
+      <div class="card"><div><h4>${tr('Volume, dark mode, fullscreen','Lautstärke, Dark Mode, Vollbild')}</h4></div><button class="btn" data-act="zz">${tr('Open','Öffnen')}</button></div>
+      <div class="card"><div><h4>${tr('Account','Konto')}</h4><p>${tr('Sign in to keep playing on other devices.','Anmelden und auf anderen Geräten weiterspielen.')}</p></div><button class="btn" data-act="zzk">${tr('Open','Öffnen')}</button></div>
       <div class="card"><div><h4>Sound</h4></div><button class="btn alt" data-act="snd">${S.opts.snd?tr('On','An'):tr('Off','Aus')}</button></div>
       <div class="card"><div><h4>${tr('Number format','Zahlen-Format')}</h4><p>${S.opts.sci?tr('Scientific (1.23e15)','Wissenschaftlich (1,23e15)'):tr('Short names (1.23Qa)','Namen (1,23 Brd.)')}</p></div><button class="btn alt" data-act="sci">${tr('Switch','Wechseln')}</button></div>
       <div class="card" style="display:block"><h4>${tr('Save code','Spielstand sichern')}</h4><p>${tr('Copy the code and paste it on another device.','Kopiere den Code und füge ihn auf einem anderen Gerät ein.')}</p><textarea id="savebox" aria-label="Save code"></textarea><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn alt" data-act="exp">${tr('Create & copy code','Code erzeugen & kopieren')}</button><button class="btn" data-act="imp">${tr('Load code','Code laden')}</button></div></div>
@@ -833,6 +838,7 @@ $('view').addEventListener('click',e=>{
     case 'daily':claimDaily();break;case 'wheel':spinWheel(false);break;case 'wheelp':spinWheel(true);break;
     case 'q':claimQ(i);break;case 'shop':buyShop(id);break;
     case 'lang':setLang(id);break;
+    case 'zz':case 'zzk':save();ZZ.oeffnen(b.dataset.act==='zzk'?'konto':'set');break;
     case 'snd':S.opts.snd=!S.opts.snd;renderTab();break;case 'sci':S.opts.sci=!S.opts.sci;renderAll();break;
     case 'exp':{const t=btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('savebox').value=t;const no=()=>toast(tr('Code is in the box: please copy it yourself','Code steht im Feld: bitte selbst kopieren'));try{navigator.clipboard.writeText(t).then(()=>toast(tr('Code copied','Code kopiert')),no)}catch(er){no()}break}
     case 'imp':{try{const d=JSON.parse(decodeURIComponent(escape(atob($('savebox').value.trim()))));S=merge(d);recalc();dc=S.coins;renderAll();save();toast(tr('Save loaded','Spielstand geladen'),'g')}catch(er){toast(tr('That code is not valid','Der Code ist ungültig'))}break}
@@ -899,9 +905,9 @@ function tick(t){
   requestAnimationFrame(tick);
 }
 function offline(){
-  const gap=(now()-S.last)/1000;if(gap<60)return;
+  const gap=(now()-S.last)/1000;S.last=now();if(gap<2)return;
   const cap=(2+sk('night')*2)*3600,rate=.5+sk('night')*.1,sec=Math.min(gap,cap),v=ips(true)*sec*rate;
-  if(v<=0)return;earn(v);dc=S.coins;
+  if(!(v>0))return;earn(v);if(gap<60)return;dc=S.coins;
   modal(`<div class="reveal">${blob('#ff4f9a',8,1)}</div><h2>${tr('Welcome back!','Willkommen zurück!')}</h2><p>${tr(`You were away for ${fmtT(gap)}. Your managers and pets kept working for ${fmtT(sec)}.`,`Du warst ${fmtT(gap)} weg. Manager und Haustiere haben ${fmtT(sec)} weitergearbeitet.`)}</p><p class="big">+${fmt(v)}</p><p class="mute">${tr(`Coins (${Math.round(rate*100)}% offline earnings)`,`Münzen (${Math.round(rate*100)} % Offline-Ertrag)`)}</p>`,
    [{t:tr('Collect','Einsammeln')},{t:tr('Double it (10 gems)','Verdoppeln (10 Gems)'),c:'gem',dis:S.gems<10,f:()=>{if(S.gems>=10){S.gems-=10;earn(v);toast(`+${fmt(v)}`,'g')}}}]);
 }
@@ -921,7 +927,7 @@ function start(hot){
   requestAnimationFrame(t=>{lastT=t;requestAnimationFrame(tick)});
 }
 // Vollbild: echtes Vollbild, sonst (z. B. iPhone) die Spiele-Webseite drumherum bitten
-const inFrame=window.parent!==window,fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;let pseudoFs=false;
+const inFrame=ZZ.imPortal,fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;let pseudoFs=false;
 function vollbild(){const d=document,el=d.documentElement;
   if(inFrame){parent.postMessage({zz:'vollbild',an:!pseudoFs},'*');return}
   if(fsEl()){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
@@ -932,7 +938,11 @@ addEventListener('message',e=>{if(e.data&&e.data.zz==='vollbild-status'){pseudoF
 document.addEventListener('fullscreenchange',fsIcon);document.addEventListener('webkitfullscreenchange',fsIcon);
 if(!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)&&!inFrame)$('fsBtn').hidden=true;
 $('fsBtn').onclick=vollbild;
-addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+// Lautstärke, Dark Mode, Vollbild und Konto stecken im gemeinsamen Menü (assets/zz.js)
+$('setBtn').innerHTML=ZZ.zahnrad;$('setBtn').onclick=()=>{save();ZZ.oeffnen()};
+ZZ.spiel({an(){if(!S.opts.snd){S.opts.snd=true;renderTab()}}});
+// Im Hintergrund steht das Spiel still: beim Zurückkommen gibt es den Offline-Ertrag, genau wie nach dem Schließen
+let away=false;addEventListener('visibilitychange',()=>{if(document.hidden){away=true;save()}else if(away){away=false;offline();save()}});
 addEventListener('pagehide',save);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&modalOpen&&$('modal').querySelector('[data-mb]'))closeModal()});
 window.claude?.hot?.snapshot?.(()=>{S.last=Date.now();return S});

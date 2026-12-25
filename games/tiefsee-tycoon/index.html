@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tiefsee Tycoon</title>
+<meta name="claude:search" content="Tiefsee Tycoon ist ein deutsches Idle- und Tycoon-Spiel im Browser: Krabben und Kraken sammeln Schätze in Unterwasser-Stationen, ein gelbes U-Boot bringt sie nach oben, Pelikane verkaufen sie. Mit Kapitänen, Forschung, Fischsammlung, Tauchgang-Minispiel Fundstücken, Erfolgen und acht Buchten. Bunte 2D-Grafik, ähnlich wie Idle-Miner-Spiele.">
+<meta name="theme-color" content="#0b3f52">
+<script src="../../assets/zz.js" data-spiel="tiefsee-tycoon" data-key="tiefsee_tycoon_v1" data-musik></script>
+<link rel="preload" href="font.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="res" id="hCoin" title="Münzen"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-coin"/></svg><span><b id="coins">0</b><small id="rate">0/s</small></span></div>
+  <div class="res" id="hPearl" title="Perlen"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pearl"/></svg><b id="pearls">0</b></div>
+  <div class="res star" id="hStar" title="Seesterne" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star"/></svg><b id="stars">0</b></div>
+  <span class="gap"></span>
+  <button class="ic" id="bSnd" aria-label="Einstellungen und Anmelden" title="Einstellungen"></button>
+  <button class="ic" id="bFull" aria-label="Vollbild"><svg viewBox="0 0 24 24"><use href="#i-full"/></svg></button>
+</header>
+<main>
+  <section id="world">
+    <canvas id="cv" tabindex="0" aria-label="Deine Unterwasser-Stationen. Mit den Pfeiltasten hoch und runter fahren. Alle Ausbauten gibt es auch im Reiter Betrieb."></canvas>
+    <button id="quest"></button>
+    <button id="boost" hidden></button>
+    <div class="float left"><button class="round" id="bDive" aria-label="Tauchgang"><svg viewBox="0 0 24 24"><use href="#i-dive"/></svg><i></i></button><button class="round alt" id="bJump" aria-label="Nach unten"><svg viewBox="0 0 24 24"><use href="#i-down"/></svg></button></div>
+    <button id="amt" aria-label="Menge pro Ausbau"></button>
+  </section>
+  <aside id="panel"><div class="ph"><h2 id="ptitle"></h2><button class="ic" id="pclose" aria-label="Schließen"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg></button></div><div id="view"></div></aside>
+  <nav id="tabs"></nav>
+</main>
+<div id="toasts" aria-live="polite"></div>
+<div id="dive" hidden><canvas id="dcv"></canvas><div id="dhud"></div></div>
+<div id="modal" hidden><div class="mbox" role="dialog" aria-modal="true"></div></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffc928" stroke="#b27a00" stroke-width="1.8"/><circle cx="12" cy="12" r="6" fill="none" stroke="#e39a10" stroke-width="1.8"/><path d="M5.5 9a7.5 7.5 0 0 1 4-3.7" stroke="#fff6cf" stroke-width="1.8" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="i-pearl" viewBox="0 0 24 24" stroke="none"><circle cx="12" cy="12" r="9.5" fill="#e3c6ea"/><circle cx="11" cy="10.7" r="7.4" fill="#f8e8f7"/><ellipse cx="8.7" cy="7.8" rx="2.8" ry="2" fill="#fff" transform="rotate(-35 8.7 7.8)"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.4c1 0 1.6 4.8 2.7 5.9s6.7.8 7 1.9-4 3.4-4.4 4.9 1.5 5.8.6 6.5-4.5-2.5-5.9-2.5-5 3.2-5.9 2.5 1-5 .6-6.5-4.7-3.7-4.4-4.9 5.9-.8 7-1.9S11 2.4 12 2.4z" fill="#ff7a59" stroke="#b8391c" stroke-width="1.3" stroke-linejoin="round"/><circle cx="10" cy="11.5" r="1.1" stroke="none" fill="#5d1605"/><circle cx="14" cy="11.5" r="1.1" stroke="none" fill="#5d1605"/></symbol>
+  <symbol id="i-snd" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5zM16 9a4 4 0 0 1 0 6M18.5 6a8 8 0 0 1 0 12"/></symbol>
+  <symbol id="i-mut" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5zM16.5 9.5l5 5M21.5 9.5l-5 5"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v15M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-dive" viewBox="0 0 24 24"><rect x="2.5" y="8" width="15" height="8.5" rx="4"/><path d="M10 11.5v1.5M17.5 14h1.5a2 2 0 0 0 2-2V4"/></symbol>
+  <symbol id="i-betrieb" viewBox="0 0 24 24"><path d="M3 20h18M5 20V11l5 3v-3l5 3V5h4v15"/></symbol>
+  <symbol id="i-crew" viewBox="0 0 24 24"><path d="M4 12c0-5 3-8 8-8s8 3 8 8zM3 12h18v3.5H3zM9 20h6M12 7v2"/></symbol>
+  <symbol id="i-forsch" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7.5 15h9"/></symbol>
+  <symbol id="i-aqua" viewBox="0 0 24 24"><path d="M3 12c3-5 10-7 15-1l3-3v8l-3-3c-5 6-12 4-15-1zM8 11.5v.1"/></symbol>
+  <symbol id="i-reise" viewBox="0 0 24 24"><path d="M12 3v13M12 4l7 9h-7M12 7l-5 6h5M3 16h18l-3 5H6z"/></symbol>
+  <symbol id="i-mehr" viewBox="0 0 24 24"><path d="M4 9h16v11H4zM3 9V6h18v3M12 6v14M12 6c-5 0-5-4-2.5-4S12 6 12 6s0-4 2.5-4S17 6 12 6"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path fill="currentColor" d="M12 20S4 15 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z"/></symbol>
+</defs></svg>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

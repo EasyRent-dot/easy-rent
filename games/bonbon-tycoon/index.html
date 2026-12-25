@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bonbon Tycoon</title>
+<meta name="claude:search" content="Bonbon Tycoon ist ein deutsches Idle- und Tycoon-Spiel im Browser: Man stellt lustige Maschinen an ein Fließband, verbindet gleiche Stufen zu besseren und findet die beste Reihenfolge, damit jedes Bonbon mehr wert ist. Mit Sammelalbum, Aufträgen, sechs Städten und Talenten. Bunte 2D-Grafik, ähnlich wie Merge- und Fabrikspiele.">
+<meta name="theme-color" content="#7a1f3d">
+<script src="../../assets/zz.js" data-spiel="bonbon-tycoon" data-key="bonbon_tycoon_v1" data-musik></script>
+<link rel="preload" href="font.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="res" id="hGeld" title="Münzen"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-geld"/></svg><span><b id="geld">0</b><small id="rate">0/s</small></span></div>
+  <div class="res" id="hKirsch" title="Kirschen"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-kirsch"/></svg><b id="kirsch">0</b></div>
+  <div class="res" id="hStern" title="Goldrezepte" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rezept"/></svg><b id="stern">0</b></div>
+  <span class="gap"></span>
+  <button class="ic" id="bSet" aria-label="Einstellungen und Anmelden" title="Einstellungen"></button>
+  <button class="ic" id="bVoll" aria-label="Vollbild" title="Vollbild"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</header>
+<main>
+  <section id="welt">
+    <canvas id="cv" aria-label="Deine Bonbonfabrik: oben das Fließband mit den Maschinen, unten das Lager. Maschinen mit dem Finger oder der Maus ziehen."></canvas>
+    <button id="ziel"></button>
+    <div id="chips"></div>
+    <div id="info" hidden></div>
+  </section>
+  <div id="kauf"><button id="bKiste"><canvas id="kbild" width="88" height="88" aria-hidden="true"></canvas><span><b>Kiste kaufen</b><small id="kstufe"></small></span><i class="pr" id="kpreis"></i></button></div>
+  <aside id="panel"><div class="ph"><h2 id="ptitel"></h2><button class="ic" id="pzu" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="sicht"></div></aside>
+  <nav id="tabs" aria-label="Menü"></nav>
+</main>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" hidden><div class="mbox" role="dialog" aria-modal="true"></div></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-geld" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffc928" stroke="#a86a00" stroke-width="1.8"/><circle cx="12" cy="12" r="6" fill="none" stroke="#d98f0a" stroke-width="1.8"/><path d="M5.5 9a7.5 7.5 0 0 1 4-3.7" stroke="#fff6cf" stroke-width="1.8" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="i-kirsch" viewBox="0 0 24 24"><path d="M8 14C9 8 12 5 17 3M16 14c0-5-1-8 1-11" fill="none" stroke="#3f8f3a" stroke-width="2"/><path d="M17 3c3-1 5 0 6 2-2 2-5 1-6-2z" fill="#57b84f" stroke="#2f6d2b" stroke-width="1.2"/><circle cx="7" cy="17" r="5" fill="#ff3d5e" stroke="#8d0f2b" stroke-width="1.5"/><circle cx="17" cy="17.5" r="5" fill="#ff3d5e" stroke="#8d0f2b" stroke-width="1.5"/><path d="M4.5 16a2.6 2.6 0 0 1 2-2M14.5 16.5a2.6 2.6 0 0 1 2-2" fill="none" stroke="#ffd0d8" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-rezept" viewBox="0 0 24 24"><path d="M5 2.5h11l4 4V21a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3.500a1 1 0 0 1 1-1z" fill="#ffdc6b" stroke="#a86a00" stroke-width="1.6"/><path d="M12 7l1.6 3.3 3.6.4-2.7 2.4.8 3.600L12 14.900l-3.3 1.8.8-3.6-2.7-2.4 3.6-.4z" fill="#fff" stroke="#a86a00" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+  <symbol id="t-ausbau" viewBox="0 0 24 24"><path d="M12 20V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="t-auftrag" viewBox="0 0 24 24"><path d="M6 4h12v17H6zM9 2.500h6V6H9zM9 11h6M9 15h4"/></symbol>
+  <symbol id="t-album" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M8 9L3 6v12l5-3M16 9l5-3v12l-5-3"/></symbol>
+  <symbol id="t-laden" viewBox="0 0 24 24"><path d="M4 10v10h16V10M3 10l2-6h14l2 6c0 3-4.5 3-4.5 0 0 3-4.5 3-4.5 0 0 3-4.5 3-4.5 0C7.5 13 3 13 3 10zM10 20v-5h4v5"/></symbol>
+  <symbol id="t-umzug" viewBox="0 0 24 24"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="t-mehr" viewBox="0 0 24 24"><path d="M4 10h16v10H4zM3 6h18v4H3zM12 6v14M12 6C7 6 7 2 9.5 2S12 6 12 6s0-4 2.5-4S17 6 12 6"/></symbol>
+</defs></svg>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

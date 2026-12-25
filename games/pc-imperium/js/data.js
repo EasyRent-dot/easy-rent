@@ -45,11 +45,52 @@ export const STARTER = { gpu: 'gpu0', cpu: 'cpu0', ram: 'ram0', ssd: 'ssd0', cas
 
 export const DESK_PRICE = [0, 250, 1500, 8000, 40000, 200000, 1000000, 5000000];
 
+// Mitarbeiter: einer pro Schreibtisch. Sein PC verdient mehr, und zwar auch, wenn du nicht da bist.
+export const TEAM_X = 1.5;
+export const TEAM_PRICE = [1500, 3000, 9000, 40000, 180000, 900000, 5e6, 2.5e7];
+export const TEAM = [
+  { n: 'Tim',   s: 'Kaffee? Nein danke, ich habe RGB.',  o: { skin: '#f5c9a0', shirt: '#38c6b4', shirt2: '#2aa899', hoodie: true, pants: '#2b3346', hair: '#e0a53a', hairStyle: 'fluffy', headset: true, glow: '#8dff7a', eye: '#2f9b5a', shoes: '#ffffff', sole: '#38c6b4' } },
+  { n: 'Aylin', s: 'Ich finde jeden Fehler!',            o: { skin: '#e8b48a', shirt: '#ff8a3d', pants: '#3a4660', hair: '#2a1a10', hairStyle: 'long', eye: '#6b3d1f', lashes: true, shoes: '#ffffff', sole: '#ff8a3d' } },
+  { n: 'Noah',  s: 'Noch ein Level, dann Pause.',        o: { skin: '#8d5a3b', shirt: '#7a5cff', shirt2: '#6246e2', hoodie: true, pants: '#26324f', hair: '#1b1f27', hairStyle: 'spiky', headset: true, glow: '#c06bff', eye: '#5a3a1f', shoes: '#ffd84a' } },
+  { n: 'Emma',  s: 'Meine Tastatur glüht!',              o: { skin: '#ffe0c7', shirt: '#ff5a8a', pants: '#7a5cff', hair: '#c4562b', hairStyle: 'buns', tie: '#5ff6ff', eye: '#3a7bff', lashes: true, shoes: '#ffffff', sole: '#ff5a8a' } },
+  { n: 'Luca',  s: 'Ich habe alles im Griff.',           o: { skin: '#f2c49b', shirt: '#ffd23f', pants: '#2a2f3a', cap: '#ef4b4b', capBack: true, hairStyle: 'none', hair: '#4a2a12', eye: '#2f9b5a', shoes: '#ef4b4b' } },
+  { n: 'Hana',  s: 'Pssst, ich rechne gerade.',          o: { skin: '#ffe6d2', shirt: '#ffffff', shirt2: '#c9f0ff', hood: '#9ad7ff', hoodie: true, pants: '#26324f', hair: '#16171c', hairStyle: 'pony', tie: '#9ad7ff', headset: true, glow: '#5ff6ff', eye: '#8a4b1f', lashes: true, shoes: '#9ad7ff' } },
+  { n: 'Paul',  s: 'Wer hat meinen Keks gegessen?',      o: { skin: '#ffd9b8', shirt: '#5b8f3f', jacket: '#3a4466', pants: '#6b4a2f', hair: '#8a5a36', hairStyle: 'fluffy', brows: true, eye: '#3a7bff', shoes: '#4a3a2c', sole: '#e9e4da' } },
+  { n: 'Zoe',   s: 'Quanten? Meine leichteste Übung.',   o: { skin: '#a86f48', shirt: '#22283c', jacket: '#ff4fd8', logo: '#5ff6ff', pants: '#141824', hair: '#5ff6ff', hairStyle: 'spiky', glasses: 'visor', glow: '#5ff6ff', eye: '#3fd0ff', shoes: '#ff4fd8' } }
+];
+
 export const UPGRADES = [
   { id: 'rgb',  n: 'RGB-Licht',     d: 'Alle PCs verdienen x1,25', mult: 1.25, price: 1000,    req: 2 },
   { id: 'ac',   n: 'Klimaanlage',   d: 'Alle PCs verdienen x1,5',  mult: 1.5,  price: 12000,   req: 3 },
   { id: 'neon', n: 'Leuchtschild',  d: 'Alle PCs verdienen x2',    mult: 2,    price: 150000,  req: 5 },
-  { id: 'gold', n: 'Gold-Studio',   d: 'Alle PCs verdienen x3',    mult: 3,    price: 3000000, req: 7 }
+  { id: 'gold', n: 'Gold-Studio',   d: 'Alle PCs verdienen x3',    mult: 3,    price: 3000000, req: 7 },
+  { id: 'server', n: 'Server-Turm', d: 'Alle PCs verdienen x4',    mult: 4,    price: 5e7,     req: 8, all: true },
+  { id: 'rocket', n: 'PC-Rakete',   d: 'Alle PCs verdienen x10',   mult: 10,   price: 2e9,     req: 8, all: true }
+];
+
+// Meister-Stufen: für PCs, die schon komplett aus Quanten-Teilen bestehen (ohne Obergrenze)
+export const MASTER = 0.2;   // +20 % für diesen PC pro Stufe
+export const masterPrice = lvl => nice(4e8 * 1.5 ** lvl);
+
+// Tagesaufgaben: jeden Tag drei davon
+export const DAILY = [
+  { k: 'orders',  n: 'Erfüll 2 Kundenaufträge',        m: 2,   q: 6 },
+  { k: 'parcels', n: 'Fang 2 Pakete',                  m: 2,   q: 4 },
+  { k: 'bought',  n: 'Kauf 5 Teile bei Kai',           m: 5,   q: 0 },
+  { k: 'built',   n: 'Bau 5 Teile in deine PCs ein',   m: 5,   q: 0 },
+  { k: 'jumps',   n: 'Spring 25 Mal',                  m: 25,  q: 0 },
+  { k: 'meters',  n: 'Lauf 400 Meter',                 m: 400, q: 0 },
+  { k: 'splash',  n: 'Spring in den Brunnen',          m: 1,   q: 0 },
+  { k: 'talk',    n: 'Besuch Kai in seinem Laden',     m: 1,   q: 0 }
+];
+
+// Kunden am Auftrags-Stand
+export const CUSTOMERS = [
+  { n: 'Mia',   s: 'Ich will flüssig zocken!',            o: { skin: '#ffd9b8', shirt: '#38c6b4', shirt2: '#2aa899', hoodie: true, pants: '#2b3346', hair: '#c4562b', hairStyle: 'buns', tie: '#ffd84a', eye: '#2f9b5a', lashes: true, shoes: '#ffffff', sole: '#38c6b4' } },
+  { n: 'Ben',   s: 'Mein alter PC ist kaputt.',           o: { skin: '#a86f48', shirt: '#ffd23f', pants: '#3a4660', hair: '#1b1f27', hairStyle: 'spiky', eye: '#5a3a1f', brows: true, shoes: '#ff5a8a' } },
+  { n: 'Lena',  s: 'Ich schneide Videos und brauche Power.', o: { skin: '#f2c49b', shirt: '#7a5cff', jacket: '#ff8fc0', pants: '#26324f', hair: '#3a2416', hairStyle: 'long', eye: '#4a7bff', lashes: true, shoes: '#ffffff', sole: '#ff8fc0' } },
+  { n: 'Opa Karl', s: 'Damit ich mit den Enkeln spielen kann!', o: { skin: '#ffe0c7', shirt: '#5b8f3f', pants: '#6b4a2f', hair: '#e9ecf2', hairStyle: 'fluffy', brows: true, eye: '#3a7bff', shoes: '#4a3a2c', sole: '#e9e4da' } },
+  { n: 'Yuki',  s: 'Heute Abend ist Turnier!',            o: { skin: '#ffe6d2', shirt: '#22283c', shirt2: '#e8404f', hood: '#e8404f', hoodie: true, pants: '#141824', hair: '#16171c', hairStyle: 'pony', tie: '#e8404f', headset: true, glow: '#ff5a8a', eye: '#8a4b1f', lashes: true, shoes: '#e8404f' } }
 ];
 
 export const RANKS = [
@@ -57,11 +98,12 @@ export const RANKS = [
   [1e6, 'Tech-Boss'], [1e7, 'PC-Magnat'], [1e8, 'PC-Imperator']
 ];
 
-const SUF = ['', ' Tsd.', ' Mio.', ' Mrd.', ' Bio.', ' Brd.', ' Trio.'];
+const SUF = ['', ' Tsd.', ' Mio.', ' Mrd.', ' Bio.', ' Brd.', ' Trio.', ' Trd.', ' Quad.', ' Qrd.', ' Quin.'];
 export function fmt(n) {
   if (!isFinite(n)) return '∞';
   if (n < 1000) return (n < 10 && n % 1 ? n.toFixed(1) : Math.floor(n)).toString().replace('.', ',');
-  const e = Math.min(Math.floor(Math.log10(n) / 3), SUF.length - 1);
-  return (n / 10 ** (e * 3)).toFixed(e > 0 && n / 10 ** (e * 3) >= 100 ? 0 : 1).replace('.', ',') + SUF[e];
+  let e = Math.min(Math.floor(Math.log10(n) / 3 + 1e-9), SUF.length - 1), v = n / 10 ** (e * 3);
+  if (v >= 999.5 && e < SUF.length - 1) { e++; v /= 1000; }   // nicht „1000 Tsd.“, sondern „1,0 Mio.“
+  return v.toFixed(v >= 99.95 ? 0 : 1).replace('.', ',') + SUF[e];
 }
 export const eur = n => fmt(n) + ' €';

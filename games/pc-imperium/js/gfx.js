@@ -147,6 +147,8 @@ export function M(color, o = {}) {
       envMapIntensity: o.env ?? 0.35, flatShading: !!o.flat, side: o.ds ? THREE.DoubleSide : THREE.FrontSide
     });
     if (o.op !== undefined) mats[k].depthWrite = false;
+    if (o.op === 0) mats[k].visible = false;   // reine Klickfläche: gar nicht erst zeichnen
+    if (o.op === undefined && !o.flat && !o.ds) mats[k].userData.plain = !o.e ? 'matt' : color === '#000000' ? 'glow' : '';   // darf beim Verschmelzen in ein gemeinsames Material
   }
   return mats[k];
 }
@@ -164,6 +166,7 @@ export const G = {
   cyl: (rt, rb, h, s = 20) => { const k = 'c' + [rt, rb, h, s]; return geos[k] || (geos[k] = new THREE.CylinderGeometry(rt, rb, h, s)); },
   sph: (r, s = 20) => { const k = 's' + [r, s]; return geos[k] || (geos[k] = new THREE.SphereGeometry(r, s, Math.ceil(s * 0.7))); },
   tor: (r, t, s = 24) => { const k = 't' + [r, t, s]; return geos[k] || (geos[k] = new THREE.TorusGeometry(r, t, 10, s)); },
+  plane: (w, h) => { const k = 'p' + [w, h]; return geos[k] || (geos[k] = new THREE.PlaneGeometry(w, h)); },
   ico: (r, d = 1) => { const k = 'i' + [r, d]; return geos[k] || (geos[k] = new THREE.IcosahedronGeometry(r, d)); }
 };
 // Mesh erzeugen und platzieren (y = Mittelpunkt)
@@ -181,6 +184,73 @@ export function add(geo, mat, x = 0, y = 0, z = 0, parent = scene, o = {}) {
 export function group(x = 0, y = 0, z = 0, parent = scene) {
   const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g;
 }
+
+/* ---------- Verschmelzen: viele kleine Teile zu wenigen großen ----------
+   Alles unter root, was sich nicht einzeln bewegt, wird je Material zu EINEM Teil zusammengefasst.
+   Das spart der Grafikkarte sehr viele Zeichenbefehle. Bewegliche Teile vorher mit still(obj) markieren,
+   sie bleiben samt Inhalt unberührt. cell > 0 teilt in Streifen auf, damit Unsichtbares wegfallen kann. */
+// Gemeinsames Material für matte Teile: Farbe, Rauheit, Metall und Spiegelung stehen in den Punkten statt im Material
+const mattMat = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 1, metalness: 1 });
+mattMat.onBeforeCompile = sh => {
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 rme;\nvarying vec3 vRme;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRme = rme;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRme;')
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vRme.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vRme.y;')
+    .replace('#include <envmap_physical_pars_fragment>', THREE.ShaderChunk.envmap_physical_pars_fragment.replace(/\* envMapIntensity/g, '* vRme.z'));
+};
+mattMat.customProgramCacheKey = () => 'matt';
+// Leuchtende Teile: die Leuchtfarbe steht in den Punkten
+const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+export const still = o => { o.userData.dyn = true; return o; };
+const vA = new THREE.Vector3(), nM = new THREE.Matrix3();
+export function bake(root, cell = 0) {
+  const buckets = new Map(), gone = [];
+  const walk = (o, mat) => {
+    for (const c of o.children) {
+      if (c.userData.dyn || !c.visible) continue;
+      c.updateMatrix();
+      const m = new THREE.Matrix4().multiplyMatrices(mat, c.matrix), g = c.geometry, a = c.material;
+      if (c.isMesh && !c.isInstancedMesh && !Array.isArray(a) && !a.transparent && g.attributes.normal && !g.attributes.color && m.determinant() > 0) {
+        const plain = a.userData.plain && !Object.hasOwn(a, 'onBeforeCompile') && a.userData.plain;
+        const spot = cell ? Math.floor(m.elements[12] / cell) + ',' + Math.floor(m.elements[14] / cell) : '';
+        const key = [plain || a.uuid, +c.castShadow, +c.receiveShadow, c.renderOrder, spot].join('|');
+        if (!buckets.has(key)) buckets.set(key, { plain, mat: a, cast: c.castShadow, recv: c.receiveShadow, ro: c.renderOrder, act: c.userData.act, list: [] });
+        buckets.get(key).list.push([g, m, plain === 'glow' ? a.emissive.clone().multiplyScalar(a.emissiveIntensity) : a.color, a]); gone.push(c);
+      }
+      if (c.children.length) walk(c, m);
+    }
+  };
+  walk(root, new THREE.Matrix4());
+  gone.forEach(o => { const p = o.parent; p.remove(o); if (p !== root && !p.children.length && !p.userData.dyn && p.parent) p.parent.remove(p); });
+  for (const b of buckets.values()) {
+    let nv = 0, ni = 0;
+    for (const [g] of b.list) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+    const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = b.plain ? new Float32Array(nv * 3) : null, rme = b.plain === 'matt' ? new Float32Array(nv * 3) : null, idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+    let v = 0, i = 0;
+    for (const [g, m, c, a] of b.list) {
+      const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv; nM.getNormalMatrix(m);
+      for (let k = 0; k < P.count; k++) {
+        vA.fromBufferAttribute(P, k).applyMatrix4(m).toArray(pos, (v + k) * 3);
+        vA.fromBufferAttribute(N, k).applyMatrix3(nM).normalize().toArray(nor, (v + k) * 3);
+        if (U) { uv[(v + k) * 2] = U.getX(k); uv[(v + k) * 2 + 1] = U.getY(k); }
+        if (col) c.toArray(col, (v + k) * 3);
+        if (rme) { rme[(v + k) * 3] = a.roughness; rme[(v + k) * 3 + 1] = a.metalness; rme[(v + k) * 3 + 2] = a.envMapIntensity; }
+      }
+      if (g.index) for (let k = 0; k < g.index.count; k++) idx[i++] = v + g.index.getX(k); else for (let k = 0; k < P.count; k++) idx[i++] = v + k;
+      v += P.count;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    if (col) g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    if (rme) g.setAttribute('rme', new THREE.BufferAttribute(rme, 3));
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    const o = add(g, b.plain === 'matt' ? mattMat : b.plain === 'glow' ? glowMat : b.mat, 0, 0, 0, root, { cast: b.cast, recv: b.recv });
+    o.renderOrder = b.ro; o.userData.baked = true; if (b.act && !cell) o.userData.act = b.act;
+    o.updateMatrix(); o.matrixAutoUpdate = false;
+  }
+  return root;
+}
+// Verschmolzene Teile wieder freigeben (ihre Form gehört nur ihnen)
+export const freeBaked = root => root.traverse(o => { if (o.userData.baked) o.geometry.dispose(); });
 
 export function canvasTex(w, h, draw, srgb = true) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -232,6 +302,11 @@ export function label(lines, o = {}) {
   labels.push(spr);
   return spr;
 }
+// Schild endgültig entfernen (sonst bleiben alte Schilder im Speicher)
+export function dropLabel(l) {
+  const i = labels.indexOf(l); if (i >= 0) labels.splice(i, 1);
+  l.removeFromParent(); l.material.map.dispose(); l.material.dispose();
+}
 export const redrawLabels = () => labels.forEach(l => l.userData.redraw());
 const wp = new THREE.Vector3();
 export function scaleLabels() {
@@ -264,7 +339,7 @@ function spawn(tex, pos, o) {
     const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: o.tm ?? true, blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending });
     p = { s: new THREE.Sprite(mat), tex }; p.s.renderOrder = 11; scene.add(p.s); parts.push(p);
   }
-  p.alive = true; p.t = 0; p.life = o.life; p.v = o.v.clone(); p.g = o.g ?? 9; p.size = o.size;
+  p.alive = true; p.t = 0; p.life = o.life; p.v = o.v.clone(); p.g = o.g ?? 9; p.drag = o.drag || 0; p.size = o.size;
   p.s.position.copy(pos); p.s.visible = true; p.s.material.color.set(o.color || '#ffffff'); p.s.material.opacity = 1;
   return p;
 }
@@ -280,6 +355,21 @@ export function confetti(pos, n = 40) {
 }
 export function dust(pos) {
   spawn(sparkTex, pos, { life: 0.5, size: 0.5, color: '#e9e2d2', v: new THREE.Vector3((Math.random() - 0.5) * 1.2, 0.8, (Math.random() - 0.5) * 1.2), g: 0 });
+}
+// Feuerwerk: eine Rakete steigt auf (trail) und platzt zu einer bunten Kugel (burst)
+const fwTex = canvasTex(64, 64, (g) => {
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+});
+// Mit Nachbearbeitung dürfen die Funken heller als Weiß sein, dann leuchten sie richtig
+const bright = p => { if (quality.level) p.s.material.color.multiplyScalar(1.25 / renderer.toneMappingExposure); return p; };
+export function trail(pos, color) { bright(spawn(fwTex, pos, { life: 0.4, size: 0.34, tm: false, color, v: new THREE.Vector3((Math.random() - 0.5) * 0.6, -0.5, (Math.random() - 0.5) * 0.6), g: 1 })); }
+export function burst(pos, colors, n = 84, speed = 9.5) {
+  for (let i = 0; i < n; i++) {   // zwei Kugeln ineinander, gleichmäßig verteilt; Luftwiderstand bremst die Funken
+    const y = 1 - (i + 0.5) / n * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996, k = speed * (i % 3 ? 1 : 0.5) * (0.94 + Math.random() * 0.12);
+    bright(spawn(fwTex, pos, { life: 1.2 + Math.random() * 0.6, size: 0.5, tm: false, color: colors[i % 3 ? 0 : 1], drag: 2.6, v: new THREE.Vector3(Math.cos(a) * r * k, y * k, Math.sin(a) * r * k), g: 2.2 }));
+  }
 }
 // fliegende Texte (+12 €)
 const textPool = [];
@@ -304,7 +394,7 @@ export function updateFx(dt) {
     if (!p.alive) continue;
     p.t += dt;
     if (p.t >= p.life) { p.alive = false; p.s.visible = false; continue; }
-    p.v.y -= p.g * dt;
+    p.v.y -= p.g * dt; if (p.drag) p.v.multiplyScalar(Math.max(0, 1 - p.drag * dt));
     p.s.position.addScaledVector(p.v, dt);
     const k = p.t / p.life;
     p.s.material.opacity = k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1;
