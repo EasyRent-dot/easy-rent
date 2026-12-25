@@ -1207,17 +1207,20 @@ function worldStep(dt) {
     Wd.animWorker(d.man, dt, T, hi);
   });
   if (has('rgb')) Wd.upg.rgb.m.emissive.setHSL((T * 0.12) % 1, 1, 0.5);
-  // Münzen aus den PCs
+  // Münzen aus den PCs: jeder PC zeigt jede Sekunde genau das, was auf seinem Schild steht („+7,5 €“ ↔ „7,5 € pro Sek.“).
+  // Jeder PC hat seinen eigenen Takt, damit nicht alle Zahlen gleichzeitig aufploppen.
   coinT += dt;
-  if (coinT > 2.5) {
-    const per = coinT; coinT = 0;
-    desks.forEach((d, i) => {
-      if (!S.desks[i]) return;
-      const p = d.pc.getWorldPosition(new THREE.Vector3()); p.y += 1.3;
-      if (p.distanceTo(camera.position) < 45) { coins(p, 3); floatText('+' + eur(incOf(S.desks[i]) * per), p); }
-    });
-    if (desks.some(d => d.pc.getWorldPosition(new THREE.Vector3()).distanceTo(camera.position) < 30)) sfx.coin();
-  }
+  let ping = false;
+  desks.forEach((d, i) => {
+    if (!S.desks[i]) return;
+    if (d.ct === undefined) d.ct = (i * 0.37) % 1;
+    d.ct += dt; if (d.ct < 1) return;
+    d.ct %= 1;
+    const p = d.pc.getWorldPosition(new THREE.Vector3()); p.y += 1.3;
+    const dist = p.distanceTo(camera.position);
+    if (dist < 32) { coins(p, 1); floatText('+' + eur(incOf(S.desks[i])), p, '#8dff7a', 0.95, 0.8); if (dist < 24) ping = true; }
+  });
+  if (ping && coinT > 2.5) { coinT = 0; sfx.coin(); }
   // Schilder über PCs nur in der Nähe (außer wenn neue Teile warten)
   desks.forEach((d, i) => {
     const near = Math.hypot(P.x - Wd.DESK_POS[i][0], P.z - Wd.DESK_POS[i][1]) < 9.5;

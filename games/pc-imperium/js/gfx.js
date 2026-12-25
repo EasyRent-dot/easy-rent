@@ -373,7 +373,7 @@ export function burst(pos, colors, n = 84, speed = 9.5) {
 }
 // fliegende Texte (+12 €)
 const textPool = [];
-export function floatText(txt, pos, color = '#8dff7a') {
+export function floatText(txt, pos, color = '#8dff7a', life = 1.3, size = 1) {
   let t = textPool.find(q => !q.alive);
   if (!t) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 128;
@@ -387,7 +387,7 @@ export function floatText(txt, pos, color = '#8dff7a') {
   g.lineWidth = 14; g.lineJoin = 'round'; g.strokeStyle = 'rgba(10,30,10,.75)'; g.strokeText(txt, 256, 66);
   g.fillStyle = color; g.fillText(txt, 256, 66);
   t.tex.needsUpdate = true;
-  t.alive = true; t.t = 0; t.s.visible = true; t.s.position.copy(pos); t.s.material.opacity = 1;
+  t.life = life; t.size = size; t.alive = true; t.t = 0; t.s.visible = true; t.s.position.copy(pos); t.s.material.opacity = 1;
 }
 export function updateFx(dt) {
   for (const p of parts) {
@@ -404,11 +404,12 @@ export function updateFx(dt) {
   for (const t of textPool) {
     if (!t.alive) continue;
     t.t += dt;
-    if (t.t > 1.3) { t.alive = false; t.s.visible = false; continue; }
+    if (t.t > (t.life || 1.3)) { t.alive = false; t.s.visible = false; continue; }
     t.s.position.y += dt * 1.6;
     const pop = Math.min(1, t.t * 6);
     const d = t.s.position.distanceTo(camera.position) / 18;
-    t.s.scale.set(3.2 * pop * d, 0.8 * pop * d, 1);
-    t.s.material.opacity = t.t > 0.9 ? 1 - (t.t - 0.9) / 0.4 : 1;
+    const k = t.size || 1, L = t.life || 1.3, f = L * 0.7;
+    t.s.scale.set(3.2 * pop * d * k, 0.8 * pop * d * k, 1);
+    t.s.material.opacity = t.t > f ? Math.max(0, 1 - (t.t - f) / (L - f)) : 1;
   }
 }
